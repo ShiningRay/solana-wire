@@ -19,6 +19,9 @@ Gem::Specification.new do |spec|
   spec.license = "MIT"
   spec.required_ruby_version = ">= 4.0"
 
+  # Ed25519 signing/verification (docs/PLAN.md M2: declared before M2 lands).
+  spec.add_dependency "ed25519", "~> 1.4"
+
   spec.metadata["allowed_push_host"] = "https://rubygems.org"
   spec.metadata["homepage_uri"] = spec.homepage
   spec.metadata["source_code_uri"] = spec.homepage

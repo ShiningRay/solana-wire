@@ -87,7 +87,8 @@ module Solana
       end
 
       def validate_base58!(str)
-        return if str.is_a?(String) && !str.empty? && str.each_char.all? { |c| CHAR_TO_VALUE.key?(c) }
+        # Empty strings are valid (they decode to zero bytes).
+        return if str.is_a?(String) && str.each_char.all? { |c| CHAR_TO_VALUE.key?(c) }
 
         raise InvalidAddress, "invalid base58 string"
       end

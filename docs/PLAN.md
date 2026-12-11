@@ -92,26 +92,31 @@
 
 ### 交付
 
-- [ ] `Wire::Codec::ShortVec`：实现 Solana compact-u16，与 Borsh 长度前缀完全分离；
-- [ ] legacy message、v0 message 和非空 ALT lookups 编译；
-- [ ] Transaction shortvec 签名列表、多 SigningKey 完整签名、bytes/base64 输出；
-- [ ] `Wire::Signing` 使用 ed25519 标准签名/验签；gemspec 声明运行时依赖；
-- [ ] v1 构建显式返回 UnsupportedVersion，不实现半截 v1 序列化。
+- [x] `Wire::Codec::ShortVec`：实现 Solana compact-u16，与 Borsh 长度前缀完全分离；
+- [x] legacy message、v0 message 和非空 ALT lookups 编译；
+- [x] Transaction shortvec 签名列表、多 SigningKey 完整签名、bytes/base64 输出；
+- [x] `Wire::Signing` 使用 ed25519 标准签名/验签；gemspec 声明运行时依赖
+      （ed25519 ~> 1.4）；
+- [x] v1 构建显式返回 UnsupportedVersion，不实现半截 v1 序列化。
 
 ### 验收
 
-- [ ] ShortVec 覆盖 0、127、128、16383、16384、65535，以及截断、overlong、溢出；
-      明确 `128 => 80 01`；
-- [ ] 固定 legacy/v0 前缀和字段顺序，覆盖 payer 第一、账户去重、权限归并、
-      header 计数、compiled instructions、签名顺序；
-- [ ] v0 使用调用方提供的 ALT 内容，不触网；覆盖非空 writable/readonly indexes；
-- [ ] 签名输入为原始 message 字节（v0 含 `0x80`），覆盖多签名、错误 key、
+- [x] ShortVec 覆盖 0、127、128、16383、16384、65535，以及截断、overlong、溢出；
+      明确 `128 => 80 01`（与 Borsh u32 对照断言）；
+- [x] 固定 legacy/v0 前缀和字段顺序，覆盖 payer 第一、账户去重、权限归并、
+      header 计数、compiled instructions、签名顺序（含全量 golden hex）；
+- [x] v0 使用调用方提供的 ALT 内容，不触网；覆盖非空 writable/readonly indexes；
+- [x] 签名输入为原始 message 字节（v0 含 `0x80`），覆盖多签名、错误 key、
       篡改 message/signature，并使用标准 Ed25519 verification；
-- [ ] 现有双签名真实交易用于重建 message 和验签；另加非空 ALT 独立向量；
-- [ ] legacy、v0、多签名分别在完整 Transaction 上验证 1232 接受、1233 拒绝；
-      在 Base64/Base58 前检查，不能只检查 message 或编码后字符串；
-- [ ] 与 exchequer 出账路径做字节差分，同时保留公开/真实链上向量；
-- [ ] 干净安装仅带运行时依赖后完成签名 smoke，捕获 ed25519 漏声明或平台问题。
+- [x] 现有双签名真实交易（fixtures/getTransaction.json，v0、空 ALT）重建
+      message 并验证两枚签名，重组完整交易 1198 字节 ≤ 1232；非空 ALT 以
+      固定 seed 签名向量独立覆盖；
+- [x] legacy、v0、多签名分别在完整 Transaction 上验证 1232 接受、1233 拒绝；
+      在 Base64/Base58 前检查；
+- [x] 与 exchequer 出账路径做字节差分（@4c89edd60391：compile_message 对
+      system transfer 与 ata create + SPL transfer 场景全 MATCH），公开/真实
+      链上向量并行；
+- [x] 干净安装仅带运行时依赖后完成签名 smoke（ed25519 自动解析）。
 
 ## M3 Parser、纯错误分类与宿主影子差分
 

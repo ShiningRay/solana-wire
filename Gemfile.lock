@@ -2,6 +2,7 @@ PATH
   remote: .
   specs:
     solana-wire (0.1.0.pre)
+      ed25519 (~> 1.4)
 
 GEM
   remote: https://rubygems.org/
