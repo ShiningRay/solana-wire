@@ -1,73 +1,220 @@
 # Solana::Wire 里程碑计划
 
-承接 docs/ARCHITECTURE.md。每个里程碑独立可验证，验证门不过不进下一里程碑。
-模式先例：eth-native M0→M5 流程。
+承接 [ARCHITECTURE.md](ARCHITECTURE.md)。架构文档是协议与分层契约的单一事实源；
+本计划只拆解交付和验收。每个里程碑独立可验证，验证门不过不进下一里程碑。
 
 ## 验证门（每里程碑必过）
 
-1. `bundle exec rspec` 全绿（M3 起含 fixture 快照差分）；
+1. `bundle exec rspec` 全绿；对应阶段的协议向量、不变量和黄金差分不得跳过；
 2. `bundle exec rubocop` 0 违例；
-3. `gem build solana-wire.gemspec` 成功，产物不含 fixtures/测试；
-4. CI 双平台（ubuntu + macOS，Ruby 4.0）全绿。
+3. `gem build solana-wire.gemspec` 成功，断言产物不含 spec/fixtures；
+4. M1 起在空目录仅安装运行时依赖，执行 require 和本阶段功能 smoke；
+5. CI 双平台（ubuntu + macOS，Ruby 4.0）全绿；
+6. 黄金输出变更必须附人工复核依据；禁止用自动接受快照代替正确性审查。
 
-## M0 工程基线（本轮交付）
+## M0 工程基线（已完成）
 
 - [x] gem 骨架：gemspec（Ruby >= 4.0，MIT）/ lib / spec / rake / rubocop；
-- [x] CI：`.github/workflows/ci.yml`，双平台矩阵，rspec + rubocop + gem build；
-- [x] docs：ARCHITECTURE.md（方案）+ PLAN.md（本文件）；
-- [x] fixture 黄金集迁移入库（exchequer 84K，只入库不接线）；
-- [x] 版本 0.1.0.pre，README 明示「尚无功能层，勿用于生产」。
+- [x] CI 双平台矩阵，执行 rspec、rubocop 和 gem build；
+- [x] 建立架构与计划文档；
+- [x] 主网样本资产迁移入库，只入库不接线；入库本身不代表黄金输出已验证；
+- [x] 版本 0.1.0.pre，README 明示尚无功能层、勿用于生产。
 
-## M1 Codec 与 Addresses + 指令构建
+## M0.1 契约修订（进入 M1 前必须完成）
+
+本次已完成的文档决策：
+
+- [x] 明确 0.1.0 出账只构建 legacy/v0，读取支持 legacy/v0/v1；
+- [x] 固定 `maxSupportedTransactionVersion` 省略/0/1 矩阵、混合版本块规则和
+      版本重试边界，禁止静默降级；
+- [x] 将 1232 修正为 legacy/v0 完整 Transaction（含签名）上限，v1 不套用该值；
+- [x] 固定 Parser 的 result-only/jsonParsed 输入、value context、ParseResult、
+      strict 粒度、Issue 归因和 raw 输入的 UnsupportedEncoding 边界；
+- [x] 将 skipped/version 纯分类与网络重发拆开，明确 Transport/RPC::Client/宿主职责；
+- [x] 固定 raw amount Integer、UI 字符串 BigDecimal、event_id 和余额/失败交易语义；
+- [x] 修正 ATA 缓存键为 `(owner, token_program_id, mint)`，补 compact-u16 和
+      独立协议向量要求；
+- [x] 将 exchequer/caishenye 的真实契约验证前移，增加隔离安装与发布 smoke。
+
+仍需完成的验收资产：
+
+- [ ] 建立 `fixtures/manifest.yml` 与 `fixtures/expected/`，为现有每个资产声明角色、
+      RPC 方法/encoding、包装形态、context、expected 或 reference-only 原因；
+- [ ] 将 ParseResult/Transfer/Event/Issue 字段、typed errors、error codes 和 strict
+      行为转成可执行 spec 合约，确保文档与公开 API 一致；
+- [ ] 列出 0.1.0 Token-2022 extension 的支持/拒绝矩阵，未知和有价值语义的扩展默认拒绝；
+- [ ] 为首批输入建立人工确认的 expected 输出或 exchequer 旧实现结构化差分依据；
+      M1/M2 另登记独立公开向量来源，不能只复刻私有实现；
+- [ ] 清点并补齐“Fixture 覆盖矩阵”中的 M3 阻断样本。
+
+**完成标准**：上述勾选项全部完成，API/error/schema spec 与 manifest 评审通过，
+才能进入 M1。文档修订本身不等于这些资产已经存在。
+
+## M1 Codec、Addresses 与指令构建
+
+### 交付
 
 - [ ] `Wire::Codec::Borsh`：u8/u16/u32/u64/i64、bool、pubkey、option、vec、
-      string、常量前缀；编码黄金向量单测；
-- [ ] `Wire::Addresses`：base58 校验（非规范形拒收）、PDA 推导、ATA 推导
-      （Token 与 Token-2022 两套 program id）；
+      string、常量前缀的显式编码与解码；不做反射式 schema DSL；
+- [ ] `Wire::Addresses`：规范 base58、PDA create/find、Token/Token-2022 ATA 推导；
 - [ ] `Wire::Instructions`：System transfer、SPL transfer/transfer_checked、
-      Token-2022 transfer_checked、ATA create（含 idempotent）、ComputeBudget；
-- [ ] 对拍：与 exchequer `lib/client/solana.rb` 888–980 行现有实现逐指令
-      产出字节级一致（写对拍用例锁定）。
+      Token-2022 transfer_checked、ATA create/idempotent、ComputeBudget limit/price；
+- [ ] Token-2022 extension 政策与序列化分离，调用方显式提供扩展元数据。
 
-## M2 消息与签名
+### 验收
 
-- [ ] legacy 消息序列化（header/静态 keys/recent blockhash）；
-- [ ] v0 versioned 消息（address lookup tables）；
-- [ ] 1232 字节上限检查；
-- [ ] `Wire::Signing`：Ed25519 签名/验签，验签常量时间比较；
-- [ ] 对拍：构造交易 wire 输出与 exchequer 出账路径（PR#134 wire 实现）一致。
+- [ ] Borsh 编码和解码均有独立黄金向量；覆盖多字节 UTF-8、非法 bool/option、
+      截断、整数溢出、尾随字节和长度分配上限；
+- [ ] PDA 覆盖 seed 数量/长度、on-curve 拒绝、首个候选在曲线上继续降 bump、
+      255→0 顺序以及固定 address+bump 已知答案；
+- [ ] ATA 覆盖两种 token program；同 owner/mint 得到不同 ATA，缓存命中/绕过及
+      并发访问不串键，键包含 token_program_id；
+- [ ] 逐指令固定 data 字节、AccountMeta 顺序和 signer/writable：
+      System 为 u32 LE tag，SPL/Token/ATA/ComputeBudget 按架构 §3.4；
+- [ ] lamports/amount 负数、u64 溢出、decimals 超过 255 均拒绝；
+- [ ] 已知安全 extension、价值语义 extension、未知 extension 分别有通过/拒绝用例；
+- [ ] 与 exchequer 做字节级差分，同时用独立公开向量验证；不 import 宿主代码，
+      不以 round-trip 或同源对拍代替协议正确性。
 
-## M3 解析层（核心）
+## M2 ShortVec、消息、交易与签名
 
-- [ ] `Wire::Parser`：getBlock/getTransaction → Transfer/Event/Skip 结构；
-- [ ] SOL/SPL/Token-2022 转账抽取与余额配对；
-- [ ] strict fail-closed：未知 program/布局/extension 拒收并归因；
-- [ ] skipped slot 分类、`maxSupportedTransactionVersion` v1 回退语义；
-- [ ] fixture 全接线：`fixtures/` 每个文件成为快照用例；ARCHITECTURE §6.5
-      四个已知坑回归用例落位；
-- [ ] u64/lamport 全程十进制字符串→BigDecimal/整数，无 Float 路径。
+### 交付
 
-## M4 Transport
+- [ ] `Wire::Codec::ShortVec`：实现 Solana compact-u16，与 Borsh 长度前缀完全分离；
+- [ ] legacy message、v0 message 和非空 ALT lookups 编译；
+- [ ] Transaction shortvec 签名列表、多 SigningKey 完整签名、bytes/base64 输出；
+- [ ] `Wire::Signing` 使用 ed25519 标准签名/验签；gemspec 声明运行时依赖；
+- [ ] v1 构建显式返回 UnsupportedVersion，不实现半截 v1 序列化。
 
-- [ ] `Wire::Transport` 接口定义（request/超时/重试/commitment 预设）；
-- [ ] 默认 `NetHttp` 实现（最小 JSON-RPC 2.0）；
-- [ ] 注入接口定型：cache/logger/clock 与宿主对接文档；
-- [ ] 用例：WebMock 拦截 + 幂等重试、超时、错误响应归因。
+### 验收
 
-## M5 双端接入与发布
+- [ ] ShortVec 覆盖 0、127、128、16383、16384、65535，以及截断、overlong、溢出；
+      明确 `128 => 80 01`；
+- [ ] 固定 legacy/v0 前缀和字段顺序，覆盖 payer 第一、账户去重、权限归并、
+      header 计数、compiled instructions、签名顺序；
+- [ ] v0 使用调用方提供的 ALT 内容，不触网；覆盖非空 writable/readonly indexes；
+- [ ] 签名输入为原始 message 字节（v0 含 `0x80`），覆盖多签名、错误 key、
+      篡改 message/signature，并使用标准 Ed25519 verification；
+- [ ] 现有双签名真实交易用于重建 message 和验签；另加非空 ALT 独立向量；
+- [ ] legacy、v0、多签名分别在完整 Transaction 上验证 1232 接受、1233 拒绝；
+      在 Base64/Base58 前检查，不能只检查 message 或编码后字符串；
+- [ ] 与 exchequer 出账路径做字节差分，同时保留公开/真实链上向量；
+- [ ] 干净安装仅带运行时依赖后完成签名 smoke，捕获 ed25519 漏声明或平台问题。
 
-- [ ] exchequer：`Client::Solana` 改造为适配层（保留 Base 限流/failover），
-      全量回归（PG + MySQL 双库、live hardhat 套件不受影响）；
-- [ ] caishenye：删除自写 transport/base58 规则，切换 gem；
-- [ ] 性能基线：单 fixture 解析耗时与对象分配数记录入 docs；
-- [ ] RubyGems 首发 0.1.0（OIDC trusted publishing，owner 数字 ID）；
-- [ ] GitHub Release + CHANGELOG 定稿。
+## M3 Parser、纯错误分类与宿主影子差分
+
+### 交付
+
+- [ ] `Wire::Parser` 只接收成功响应 result Hash 和 value context，支持 jsonParsed
+      legacy/v0/v1 与混合版本块；交易级 raw json/base64 明确 UnsupportedEncoding；
+- [ ] 输出 ParseResult/Transfer/Event/Issue，落实 event_id、instruction path、
+      raw amount、owner/mint/program 和 complete? 契约；
+- [ ] SOL/SPL/Token-2022 transfer/transfer_checked 抽取与余额校验；
+- [ ] `Wire::RPC::ErrorClassifier` 纯分类 SkippedSlot、VersionUnsupported、
+      BlockUnavailable 和普通 RPC error，不执行重试或 slot 推进；
+- [ ] exchequer 以同一响应语料运行旧/新实现，输出结构化差分，不改变生产副作用。
+
+### strict、数值与纯函数验收
+
+- [ ] 无关第三方 opaque program 只记录信息，不误拒 Raydium 样本；其已知 System/SPL
+      inner instructions 正常解析；
+- [ ] 已知资金程序未知布局、未知/价值语义 extension、必要 metadata 缺失时：
+      strict transaction/block 按契约拒绝且不暴露部分转账；非严格结果 complete=false、
+      每项有 Issue，不构造语义不明的 Transfer；
+- [ ] Issue/ParseError 精确归因 slot、signature、transaction index、instruction path、
+      program id；同一块多个错误不得丢失归因；
+- [ ] `meta.err` 不产生有效转账，手续费不冒充普通转账；多跳不合并净额、不重复计数，
+      零差额配对保证终止，无法唯一归因的差额不猜测；
+- [ ] raw lamports/u64 使用 Integer；覆盖 JSON number/十进制字符串、`2^53+1`、
+      u64::MAX、零值、负数/溢出/Float 拒绝；损坏 uiAmount 不影响 raw amount；
+- [ ] UI 十进制仅从字符串构造 BigDecimal，计算路径不经过 Float；
+- [ ] 相同输入与 context 在重复、并发、缓存有无时结果一致；以 spy 证明 Parser 和
+      Classifier 无网络、日志、sleep 和全局状态副作用。
+
+### Fixture 与正确性门
+
+- [ ] 所有在 manifest 中标记为 Parser/Classifier 的资产接入，reference-only 资产不执行、
+      不触网；raw 样本兼作 UnsupportedEncoding 和真实签名向量；
+- [ ] 每个成功快照有人工确认 expected 或旧实现结构化差分依据；首次生成不得自动视为
+      正确；快照之外保留 event 数量、event_id、金额、归因和错误路径精确断言；
+- [ ] 完成下方 Fixture 覆盖矩阵的 M3 必需项，缺一项不得宣称 Token-2022/v1/strict 完成；
+- [ ] exchequer 差分至少覆盖转账、事件、Issue、金额和错误分类；差异需逐项裁决，
+      不用“新实现输出”直接覆盖旧基线；
+- [ ] 记录多跳 getBlock 的耗时与对象分配基线及运行环境。
+
+## M4 Transport、RPC::Client 与 caishenye 契约
+
+### 交付
+
+- [ ] `Transport#request(method, params, idempotent: false)` 成功返回 result（含 nil），
+      错误使用 typed error；不让调用方混用 envelope/result；
+- [ ] 默认 Net::HTTP 实现 connect/open/read timeout、总 deadline、最大尝试次数、
+      backoff/jitter、Retry-After 和 clock/sleeper 注入；
+- [ ] `RPC::Client` 统一 commitment/encoding 参数、版本协商、null 语义和错误分类；
+- [ ] cache/logger/clock/sleeper/transport 适配文档落地；日志脱敏，禁用隐式代理 ENV；
+- [ ] caishenye 以 gem Transport/Addresses 跑原 ChainFamily 契约，不先删除旧实现。
+
+### 验收
+
+- [ ] 分别覆盖连接/读超时、429/Retry-After、5xx、其他 HTTP 非 2xx、malformed JSON、
+      id 不匹配、HTTP 200 的 JSON-RPC error、result:null；
+- [ ] 通用 request 默认不重试；只读高层方法显式幂等；普通 RPC error、malformed JSON、
+      id 不匹配不进入通用重试；非幂等方法默认不重试；
+- [ ] fake clock/sleeper 验证总 deadline、退避和最大次数；计数 transport 证明替换宿主
+      Transport 后不发生 gem 与宿主重试/failover 叠乘；
+- [ ] 全量块读取默认 maxSupportedTransactionVersion=1；省略/0 仅在明确
+      version-not-supported 时升级到 1 一次，保持 slot、commitment、encoding 和其他参数；
+      参数 1 不再版本重试，节点不支持 1 时不得静默降级；
+- [ ] getTransaction null → NotFound，getBlock null → BlockUnavailable；只有明确
+      -32007 + 请求 context → SkippedSlot(reason: :skipped_or_missing)，不自动推进；
+      slot 不从错误 message 抠取；
+- [ ] WebMock/计数 fake 验证版本重试对和 mixed-version 响应交给 Parser 的 result 形态；
+- [ ] caishenye 通过 ChainFamily、规范/非规范 base58、RPC 错误映射和调用次数契约；
+      差分通过后再切换默认实现。
+
+## M5 双端切换、性能与发布
+
+- [ ] exchequer 将 `Client::Solana` 改为适配层，保留 Base 限流/failover/扫描编排；
+      用 spy 验证节点切换、超时所有权和调用次数不变；
+- [ ] exchequer 完成 Solana 旧新结构化差分及全量回归；PG + MySQL、live hardhat
+      仅作为其他链不回归的补充，不能替代 Solana 验收；
+- [ ] caishenye 删除旧 transport/base58 实现并默认切换 gem，ChainFamily 全绿；
+- [ ] 灰度双轨只有一个副作用出口；event_id/宿主去重键兼容，验证回滚不重复入账；
+- [ ] 用相同语料比较宿主旧新实现的耗时、对象分配和错误率，记录 M3 基线变化；
+- [ ] 包内容、隔离安装、双平台运行时依赖和双端功能 smoke 全绿，双端锁定同一 gem
+      checksum；
+- [ ] 发布 workflow 校验 tag、gem 版本和 CHANGELOG 一致，使用受保护环境、OIDC
+      trusted publishing 和 `id-token: write`；
+- [ ] RubyGems 首发后重新获取精确 0.1.0，在空目录安装并 smoke；随后定稿
+      GitHub Release + CHANGELOG。
+
+## Fixture 覆盖矩阵
+
+下表是最低要求，不以“现有文件全部跑一遍”替代。每项在 manifest 中有明确角色、
+请求参数、context、expected 和复核来源。
+
+| 类别 | 最低覆盖 |
+|---|---|
+| 输入形态 | jsonParsed result；完整 error envelope；交易级 raw json/base64 的 UnsupportedEncoding；null 的 RPC::Client 语义 |
+| 版本 | legacy；v0 空 ALT；v0 非空 ALT + loadedAddresses；v1 transactionConfig/无 ALT；legacy+v0+v1 混合块 |
+| 版本请求矩阵 | 参数省略/0/1 各自成功响应；version-not-supported；升级 1 后成功；节点不支持 1；非法响应版本 |
+| System/SPL | SOL transfer、SPL transfer、transfer_checked、inner instructions、同账户多跳、零差额、重复形态不重复计数 |
+| Token-2022 | transfer/transfer_checked、基础 mint、已知安全 extension、价值语义 extension、未知 extension、缺失 mint context |
+| 交易结果 | 成功、meta.err、手续费、closeAccount/wSOL、无法唯一归因差额、零余额配对终止 |
+| RPC 分类 | -32007 skipped、version unsupported、block unavailable/历史缺失、普通 RPC error、参数错误 |
+| 传输（M4） | 连接/读超时、429、5xx、非 2xx、malformed JSON、id 不匹配、null、最大次数/deadline |
+| 数值与畸形输入 | `2^53+1`、u64::MAX、零、负数、溢出、Float、损坏 uiAmount、截断、overlong、非法 UTF-8/长度 |
 
 ## 风险与对策
 
 | 风险 | 对策 |
 |---|---|
-| M3 解析层抽取走样 | 以 fixture 快照差分为准，不做语义「改进」；行为变化必须先立 fixture |
-| exchequer 接入回归面大 | M5 前宿主保持双轨（旧实现可切回），适配层逐方法迁移 |
-| Ruby 4.0 生态兼容（rubocop/CI） | M0 已实证双平台 CI 可绿；依赖锁定在 Gemfile.lock |
-| 对拍依赖 exchequer 私有实现细节 | 对拍用例只锁定字节输出，不 import exchequer 代码 |
+| v1 读取遗漏导致整块失败或静默漏账 | M0.1 版本矩阵；M3 v1/混合块 fixture；全量读取默认 1，禁止静默降级 |
+| strict 过宽误拒正常块，过窄漏掉未知资金语义 | 区分第三方 opaque program 与已知资金程序错误；按 transaction/block 验收拒绝粒度 |
+| 快照把新实现错误固化为黄金 | 人工 expected + 协议不变量 + 私有旧实现差分 + 独立公开向量，禁止自动接受即通过 |
+| Parser 与 Transport 职责倒挂 | M3 纯分类、M4 网络策略；spy 证明 Parser 无 IO，版本重试只在 RPC::Client |
+| Token/Token-2022 ATA 串缓存 | 缓存键包含 token_program_id，验证命中、绕过和并发一致性 |
+| 私有实现同源错误通过 | 公开协议向量、PDA/ATA 已知答案、真实签名验签与私有差分并行 |
+| 宿主重试与 gem 重试叠乘 | 通用默认不重试，高层显式幂等，计数 transport 验证总调用预算 |
+| 双端接入过晚、回滚重复副作用 | M3/M4 前置差分；单副作用出口、兼容 event_id、灰度及回滚用例 |
+| Ruby 4.0/原生依赖或漏声明 | 双平台 CI、Gemfile.lock、干净安装功能 smoke、精确发布版本复验 |
