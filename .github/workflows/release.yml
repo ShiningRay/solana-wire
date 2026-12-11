@@ -1,0 +1,62 @@
+name: Release
+
+# Publishes the gem to RubyGems via Trusted Publishing (OIDC). The workflow
+# runs only on version tags; tag, gem version and the CHANGELOG head must
+# agree or the release fails closed. Requires the environment "release" to
+# be configured as protected (docs/PLAN.md M5) and rubygems.org trusted
+# publishing to be set up for ShiningRay/solana-wire.
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      id-token: write # RubyGems trusted publishing (OIDC)
+      contents: write # create the GitHub Release
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true
+
+      - name: Verify tag matches gem version
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          GEM_VERSION=$(ruby -e 'require_relative "lib/solana/wire/version"; print Solana::Wire::VERSION')
+          if [ "$TAG_VERSION" != "$GEM_VERSION" ]; then
+            echo "tag v$TAG_VERSION != gem $GEM_VERSION"; exit 1
+          fi
+
+      - name: Verify CHANGELOG documents this version
+        run: |
+          GEM_VERSION=$(ruby -e 'require_relative "lib/solana/wire/version"; print Solana::Wire::VERSION')
+          head -20 CHANGELOG.md | grep -q "^## $GEM_VERSION" || {
+            echo "CHANGELOG.md has no '## $GEM_VERSION' heading"; exit 1
+          }
+
+      - name: Gates (rspec + rubocop + build)
+        run: |
+          bundle exec rspec
+          bundle exec rubocop
+          gem build solana-wire.gemspec
+
+      - name: Package integrity (no spec/fixtures in gem)
+        run: |
+          gem contents solana-wire-*.gem 2>/dev/null | grep -E "spec/|fixtures/" && {
+            echo "gem leaks spec/fixtures"; exit 1
+          } || echo "gem contents clean"
+
+      - name: Publish to RubyGems (trusted publishing)
+        uses: rubygems/release-gem@v1
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: CHANGELOG.md
+          files: solana-wire-*.gem

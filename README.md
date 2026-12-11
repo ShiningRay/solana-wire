@@ -5,11 +5,11 @@ Ruby Solana wire-format toolkit: Borsh codec, instruction builders
 serialization, Ed25519 signing helpers, and a strict block/transaction
 parser validated against real-mainnet golden fixtures.
 
-**Status: M4 — Borsh codec, address derivation, instruction builders,
-compact-u16, legacy/v0 message compilation, transaction assembly with
-Ed25519 signing, the strict block/transaction parser (verified against
-real-mainnet goldens) and the transport/RPC read layer are implemented.
-Host cutover (M5) is pending; treat the API as prerelease.** See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the
+**Status: 0.1.0 — all in-repo milestone layers are implemented and
+verified (codec, addresses, instructions, messages/transactions/signing,
+parser, RPC transport/client). Host cutover (exchequer / caishenye
+adapters) is documented in docs/PLAN.md M5 and pending on the host
+repositories.** See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the
 target design and [docs/PLAN.md](docs/PLAN.md) for the milestone plan.
 
 Extracted from production use (multi-chain middleware serving Solana

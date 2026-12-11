@@ -2,7 +2,7 @@
 
 RSpec.describe Solana::Wire do
   it "has a version" do
-    expect(described_class::VERSION).to eq("0.1.0.pre")
+    expect(described_class::VERSION).to eq("0.1.0")
   end
 
   it "exposes the module namespace" do

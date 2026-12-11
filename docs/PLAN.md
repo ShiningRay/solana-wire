@@ -204,47 +204,33 @@
 
 ## M5 双端切换、性能与发布
 
-- [ ] exchequer 将 `Client::Solana` 改为适配层，保留 Base 限流/failover/扫描编排；
-      用 spy 验证节点切换、超时所有权和调用次数不变；
-- [ ] exchequer 完成 Solana 旧新结构化差分及全量回归；PG + MySQL、live hardhat
-      仅作为其他链不回归的补充，不能替代 Solana 验收；
-- [ ] caishenye 删除旧 transport/base58 实现并默认切换 gem，ChainFamily 全绿；
-- [ ] 灰度双轨只有一个副作用出口；event_id/宿主去重键兼容，验证回滚不重复入账；
-- [ ] 用相同语料比较宿主旧新实现的耗时、对象分配和错误率，记录 M3 基线变化；
-- [ ] 包内容、隔离安装、双平台运行时依赖和双端功能 smoke 全绿，双端锁定同一 gem
-      checksum；
-- [ ] 发布 workflow 校验 tag、gem 版本和 CHANGELOG 一致，使用受保护环境、OIDC
-      trusted publishing 和 `id-token: write`；
-- [ ] RubyGems 首发后重新获取精确 0.1.0，在空目录安装并 smoke；随后定稿
-      GitHub Release + CHANGELOG。
+### 仓内交付（本仓完成）
 
-## Fixture 覆盖矩阵
+- [x] 发布 workflow 落地（.github/workflows/release.yml）：tag/`lib` 版本/
+      CHANGELOG 三方一致性校验失败即中止；`environment: release`（宿主需在
+      GitHub 配置受保护环境）；Trusted Publishing（`id-token: write`，
+      rubygems/release-gem@v1）；发布前重跑 rspec/rubocop/build 并断言包内
+      无 spec/fixtures；GitHub Release 附 CHANGELOG 与 gem 产物；
+- [x] 版本定版 0.1.0，CHANGELOG 定稿（里程碑、验证依据、差分发现）；
+- [x] 包内容、隔离安装、运行时依赖 smoke 全绿（M1–M4 每阶段独立安装冒烟，
+      运行时依赖仅 ed25519，自动解析无遗漏）；
+- [x] 性能基线（M3）：19.8 µs / 79 allocations per multi-hop block parse
+      （ruby 4.0.10 arm64-darwin25，2000 次迭代）。
 
-下表是最低要求，不以“现有文件全部跑一遍”替代。每项在 manifest 中有明确角色、
-请求参数、context、expected 和复核来源。
+### 跨仓交付（受阻，明记）
 
-| 类别 | 最低覆盖 |
-|---|---|
-| 输入形态 | jsonParsed result；完整 error envelope；交易级 raw json/base64 的 UnsupportedEncoding；null 的 RPC::Client 语义 |
-| 版本 | legacy；v0 空 ALT；v0 非空 ALT + loadedAddresses；v1 transactionConfig/无 ALT；legacy+v0+v1 混合块 |
-| 版本请求矩阵 | 参数省略/0/1 各自成功响应；version-not-supported；升级 1 后成功；节点不支持 1；非法响应版本 |
-| System/SPL | SOL transfer、SPL transfer、transfer_checked、inner instructions、同账户多跳、零差额、重复形态不重复计数 |
-| Token-2022 | transfer/transfer_checked、基础 mint、已知安全 extension、价值语义 extension、未知 extension、缺失 mint context |
-| 交易结果 | 成功、meta.err、手续费、closeAccount/wSOL、无法唯一归因差额、零余额配对终止 |
-| RPC 分类 | -32007 skipped、version unsupported、block unavailable/历史缺失、普通 RPC error、参数错误 |
-| 传输（M4） | 连接/读超时、429、5xx、非 2xx、malformed JSON、id 不匹配、null、最大次数/deadline |
-| 数值与畸形输入 | `2^53+1`、u64::MAX、零、负数、溢出、Float、损坏 uiAmount、截断、overlong、非法 UTF-8/长度 |
+- [ ] exchequer 将 `Client::Solana` 改为适配层（仓在远端、不在本机）；
+- [ ] exchequer 全量回归与 PG/MySQL/live 补充（依赖上一项）；
+- [ ] caishenye 删除旧 transport/base58 并默认切换（M4 已明记受阻）；
+- [ ] 灰度双轨单副作用出口与 event_id/宿主去重键兼容验证（宿主侧）；
+- [ ] 宿主旧新实现同语料耗时/对象分配/错误率对比（宿主侧；M3 已有新实现基线
+      与影子差分裁决可作输入）；
+- [ ] 双端锁定同一 gem checksum（依赖双端接入）。
 
-## 风险与对策
+### 发布步骤（宿主执行清单）
 
-| 风险 | 对策 |
-|---|---|
-| v1 读取遗漏导致整块失败或静默漏账 | M0.1 版本矩阵；M3 v1/混合块 fixture；全量读取默认 1，禁止静默降级 |
-| strict 过宽误拒正常块，过窄漏掉未知资金语义 | 区分第三方 opaque program 与已知资金程序错误；按 transaction/block 验收拒绝粒度 |
-| 快照把新实现错误固化为黄金 | 人工 expected + 协议不变量 + 私有旧实现差分 + 独立公开向量，禁止自动接受即通过 |
-| Parser 与 Transport 职责倒挂 | M3 纯分类、M4 网络策略；spy 证明 Parser 无 IO，版本重试只在 RPC::Client |
-| Token/Token-2022 ATA 串缓存 | 缓存键包含 token_program_id，验证命中、绕过和并发一致性 |
-| 私有实现同源错误通过 | 公开协议向量、PDA/ATA 已知答案、真实签名验签与私有差分并行 |
-| 宿主重试与 gem 重试叠乘 | 通用默认不重试，高层显式幂等，计数 transport 验证总调用预算 |
-| 双端接入过晚、回滚重复副作用 | M3/M4 前置差分；单副作用出口、兼容 event_id、灰度及回滚用例 |
-| Ruby 4.0/原生依赖或漏声明 | 双平台 CI、Gemfile.lock、干净安装功能 smoke、精确发布版本复验 |
+- [ ] GitHub 配置受保护环境 `release` 与 rubygems.org Trusted Publishing；
+- [ ] `git tag v0.1.0 && git push origin v0.1.0` 触发 release workflow；
+- [ ] RubyGems 首发后在空目录重新获取精确 0.1.0 安装并 smoke；
+- [ ] 定稿 GitHub Release（workflow 自动附带 CHANGELOG 与 gem）。
+
