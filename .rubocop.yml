@@ -4,6 +4,9 @@ AllCops:
   SuggestExtensions: false
   Exclude:
     - "script/**/*"
+    # CI vendored gems (setup-ruby bundler-cache) contain gem binstubs that
+    # must never be linted
+    - "vendor/**/*"
 
 Style/StringLiterals:
   EnforcedStyle: double_quotes
