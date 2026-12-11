@@ -179,20 +179,51 @@ RSpec.describe "fixtures/manifest.yml" do
     end
   end
 
-  it "lists the M3-blocking planned samples with categories" do
+  it "covers the M3 fixture-matrix rows with declared assets" do
+    files = manifest.fetch("assets").map { |asset| asset.fetch("file") }
+
+    # docs/PLAN.md "Fixture 覆盖矩阵" M3 minimum rows
+    required = %w[
+      getBlock_473995108_multi_hop.json
+      getBlock_skipped_473995204_error.json
+      getTransaction.json
+      getTransaction_raydium_swap.json
+      v0_matrix_legacy_block.json
+      v0_matrix_empty_alt_block.json
+      v0_matrix_nonempty_alt_transaction.json
+      v1_matrix_transaction.json
+      v0_matrix_mixed_versions_block.json
+      v0_matrix_unknown_version_transaction.json
+      spl_plain_transfer_resolved.json
+      spl_zero_diff_pairing.json
+      spl_same_account_multihop.json
+      token2022_safe_extensions.json
+      token2022_denied_extension.json
+      token2022_unknown_extension.json
+      token2022_missing_mint_context.json
+      tx_result_failed_transaction.json
+      tx_result_fee_only.json
+      tx_result_close_account_wsol.json
+      rpc_version_unsupported_error.json
+      rpc_block_unavailable_error.json
+      rpc_param_error.json
+      numeric_edge_2pow53_plus1.json
+      numeric_edge_u64_max.json
+      numeric_edge_zero.json
+      numeric_edge_float_amount.json
+      numeric_edge_corrupted_uiAmount.json
+    ]
+    expect(files).to include(*required)
+  end
+
+  it "lists the remaining (M4 request-side) planned gaps" do
     planned = manifest.fetch("planned")
     categories = planned.map { |entry| entry.fetch("category") }
 
-    aggregate_failures do
-      %w[input_shapes versions version_request_matrix system_spl
-         token_2022 transaction_results rpc_classification
-         numeric_and_malformed].each do |category|
-        expect(categories).to include(category)
-      end
-      planned.each do |entry|
-        expect(entry.fetch("missing")).to be_an(Array)
-        expect(entry.fetch("missing")).not_to be_empty
-      end
+    expect(categories).to eq(%w[input_shapes version_request_matrix])
+    planned.each do |entry|
+      expect(entry.fetch("missing")).to be_an(Array)
+      expect(entry.fetch("missing")).not_to be_empty
     end
   end
 end

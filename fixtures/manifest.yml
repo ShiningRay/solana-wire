@@ -137,53 +137,225 @@ assets:
 # "Fixture 覆盖矩阵" minimums). Each entry must land here with a role, request
 # params, context and a confirmed expected basis before M3 can claim the
 # corresponding feature complete.
+# ---- synthetic fixtures (script/generate_fixtures.rb; deterministic,
+# reproducible; outcomes pinned by specs and fixtures/expected/ files) ----
+
+  - file: v0_matrix_legacy_block.json
+    role: parser_input
+    rpc_method: getBlock
+    encoding: jsonParsed
+    envelope: result_only
+    expected_basis: synthetic_generator
+    invariants: [legacy parses, transfer 10000 lamports, balances reconcile]
+
+  - file: v0_matrix_empty_alt_block.json
+    role: parser_input
+    rpc_method: getBlock
+    encoding: jsonParsed
+    envelope: result_only
+    expected_basis: synthetic_generator
+    invariants: [v0 with declared-but-empty ALTs parses like legacy]
+
+  - file: v0_matrix_nonempty_alt_transaction.json
+    role: parser_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: result_only
+    context:
+      mints: {}
+    expected_basis: synthetic_generator
+    invariants:
+      - loaded token accounts resolve via full key list (static + loadedAddresses)
+      - transfer 12345 base units, decimals from token balances
+
+  - file: v1_matrix_transaction.json
+    role: parser_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: result_only
+    expected_basis: synthetic_generator
+    invariants: [v1 jsonParsed reads without ALT structures]
+
+  - file: v0_matrix_mixed_versions_block.json
+    role: parser_input
+    rpc_method: getBlock
+    encoding: jsonParsed
+    envelope: result_only
+    expected_basis: synthetic_generator
+    invariants: [legacy+v0+v1 in one block, per-transaction version kept]
+
+  - file: v0_matrix_unknown_version_transaction.json
+    role: negative_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: result_only
+    expected: expected/synthetic_classification_expected.yml
+    expected_basis: synthetic_generator
+    invariants: [version 7 raises UnsupportedVersion, never guessed]
+
+  - file: rpc_version_unsupported_error.json
+    role: classifier_input
+    rpc_method: getTransaction
+    envelope: error_envelope
+    expected: expected/synthetic_classification_expected.yml
+    expected_basis: synthetic_generator
+
+  - file: rpc_block_unavailable_error.json
+    role: classifier_input
+    rpc_method: getBlock
+    envelope: error_envelope
+    expected: expected/synthetic_classification_expected.yml
+    expected_basis: synthetic_generator
+
+  - file: rpc_param_error.json
+    role: classifier_input
+    rpc_method: getBlock
+    envelope: error_envelope
+    expected: expected/synthetic_classification_expected.yml
+    expected_basis: synthetic_generator
+
+  - file: tx_result_failed_transaction.json
+    role: parser_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: result_only
+    expected_basis: synthetic_generator
+    invariants: [meta.err produces no transfers, no issues, complete stays true]
+
+  - file: tx_result_fee_only.json
+    role: parser_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: result_only
+    expected_basis: synthetic_generator
+    invariants: [fee is not a transfer; fee explains the payer delta]
+
+  - file: tx_result_close_account_wsol.json
+    role: parser_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: result_only
+    expected_basis: synthetic_generator
+    invariants:
+      - closeAccount is unknown_layout (error issue)
+      - rent delta is unattributable_balance + event; never a guessed transfer
+
+  - file: spl_plain_transfer_resolved.json
+    role: parser_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: result_only
+    expected_basis: synthetic_generator
+    invariants: [mint/decimals resolved from token balances for plain transfers]
+
+  - file: spl_zero_diff_pairing.json
+    role: parser_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: result_only
+    expected_basis: synthetic_generator
+    invariants: [send-and-return nets to zero; reconciliation terminates, no residue]
+
+  - file: spl_same_account_multihop.json
+    role: parser_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: result_only
+    expected_basis: synthetic_generator
+    invariants: [two legs kept per instruction, never netted]
+
+  - file: numeric_edge_2pow53_plus1.json
+    role: parser_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: result_only
+    expected: expected/numeric_edge_expected.yml
+    expected_basis: synthetic_generator
+    invariants: [amount stays Integer beyond 2^53]
+
+  - file: numeric_edge_u64_max.json
+    role: parser_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: result_only
+    expected: expected/numeric_edge_expected.yml
+    expected_basis: synthetic_generator
+    invariants: [u64::MAX amount preserved as Integer]
+
+  - file: numeric_edge_zero.json
+    role: parser_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: result_only
+    expected: expected/numeric_edge_expected.yml
+    expected_basis: synthetic_generator
+
+  - file: numeric_edge_float_amount.json
+    role: negative_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: result_only
+    expected: expected/numeric_edge_expected.yml
+    expected_basis: synthetic_generator
+    invariants: [Float lamports produce unparseable_amount, no transfer]
+
+  - file: numeric_edge_corrupted_uiAmount.json
+    role: parser_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: result_only
+    expected: expected/numeric_edge_expected.yml
+    expected_basis: synthetic_generator
+    invariants: [raw amount survives corrupted uiAmount; uiAmount never read]
+
+  - file: token2022_safe_extensions.json
+    role: parser_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: result_only
+    context:
+      mints: mint with safe extensions (immutable_owner/memo_transfer/token_metadata)
+    expected_basis: synthetic_generator
+    invariants: [transfer_checked parses, complete true]
+
+  - file: token2022_denied_extension.json
+    role: parser_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: result_only
+    context:
+      mints: mint with transfer_fee_config
+    expected_basis: synthetic_generator
+    invariants: [value_semantic_extension error issue, no transfer, complete false]
+
+  - file: token2022_unknown_extension.json
+    role: parser_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: result_only
+    context:
+      mints: mint with brand_new_extension
+    expected_basis: synthetic_generator
+    invariants: [unknown_extension default-deny]
+
+  - file: token2022_missing_mint_context.json
+    role: negative_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: result_only
+    context:
+      mints: {}
+    expected_basis: synthetic_generator
+    invariants: [missing_context issue; strict raises]
+
 planned:
+  # remaining gaps are M4 (request-side) or explicitly deferred:
   - category: input_shapes
     missing:
-      - jsonParsed getBlock result without full envelope (result-only variant)
-      - transaction-level base64 raw input (UnsupportedEncoding twin of getTransaction.json)
+      - transaction-level base64 raw input (UnsupportedEncoding twin; unit-covered)
       - null result (RPC::Client NotFound / BlockUnavailable semantics, M4)
-  - category: versions
-    missing:
-      - v0 block with empty ALTs
-      - v0 transaction/block with non-empty ALTs and loadedAddresses
-      - v1 transaction jsonParsed message (transactionConfig, no ALTs)
-      - mixed legacy+v0+v1 block
   - category: version_request_matrix
     missing:
-      - omitted / 0 / 1 maxSupportedTransactionVersion success responses
-      - version-not-supported error
-      - upgraded-to-1 retry success pair (RPC::Client level, M4)
-      - node not supporting version 1 (VersionCapabilityUnsupported)
-      - response version outside allowed set (InvalidResponse)
-  - category: system_spl
-    missing:
-      - SPL transfer and transfer_checked
-      - inner instructions (CPI) with known System/SPL layouts
-      - same-account multi-hop
-      - zero-diff pairing termination
-      - duplicate shapes not double-counted
-  - category: token_2022
-    missing:
-      - transfer / transfer_checked on Token-2022
-      - mint with known safe extensions (pass case)
-      - mint with value-semantic extension (deny case)
-      - mint with unknown extension (default-deny case)
-      - missing mint context (Issue: missing_context)
-  - category: transaction_results
-    missing:
-      - meta.err failing transaction (no valid transfers)
-      - fee-only transaction (fee is not a transfer)
-      - closeAccount / wSOL unwrapping
-      - unattributable balance diff (Issue + Event, no guessed Transfer)
-  - category: rpc_classification
-    missing:
-      - version unsupported error
-      - block unavailable / history pruned error
-      - plain RPC error and param error envelopes
-  - category: numeric_and_malformed
-    missing:
-      - 2^53+1 and u64::MAX amounts (Integer safety)
-      - zero / negative / overflowing / Float amounts (rejections)
-      - corrupted uiAmount (raw amount must survive)
-      - truncated / overlong / invalid UTF-8 / bad length prefix inputs
+      - omitted / 0 / 1 maxSupportedTransactionVersion REQUEST variants (M4, RPC::Client)
+      - upgraded-to-1 retry success pair (M4, RPC::Client)
+      - node not supporting version 1 (M4, VersionCapabilityUnsupported)

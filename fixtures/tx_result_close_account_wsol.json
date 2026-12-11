@@ -1,0 +1,62 @@
+{
+  "version": "legacy",
+  "transaction": {
+    "signatures": [
+      "3Uu7oNUyG8yjDLUJJWwzj6mkntjnu57ZUvKWcjt6HMvgCxCZZxhURwd3azvgWvUoMBvm7R1MYZV5tmVc6sFCscuM"
+    ],
+    "message": {
+      "accountKeys": [
+        {
+          "pubkey": "3QSDm8eWYfg93xh9AXJdXUkSx2GinX7dJeELVc6qxyQF",
+          "signer": true,
+          "writable": true,
+          "source": "transaction"
+        },
+        {
+          "pubkey": "4KSuoaaFX75CeKpf3EdkoCDWpPhRxkWBXVnnbDXVKpW9",
+          "signer": false,
+          "writable": false,
+          "source": "transaction"
+        }
+      ],
+      "instructions": [
+        {
+          "program": "spl-token",
+          "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "stackHeight": 1,
+          "parsed": {
+            "type": "closeAccount",
+            "info": {
+              "account": "4KSuoaaFX75CeKpf3EdkoCDWpPhRxkWBXVnnbDXVKpW9",
+              "destination": "3QSDm8eWYfg93xh9AXJdXUkSx2GinX7dJeELVc6qxyQF",
+              "owner": "3QSDm8eWYfg93xh9AXJdXUkSx2GinX7dJeELVc6qxyQF"
+            }
+          }
+        }
+      ],
+      "recentBlockhash": "FvPenPKWHJ5KoLZY5Y6rNB8ZpgLeDgUSMGz5MvtNvcdS",
+      "addressTableLookups": []
+    }
+  },
+  "meta": {
+    "err": null,
+    "fee": 5000,
+    "innerInstructions": [],
+    "logMessages": [],
+    "rewards": null,
+    "status": {
+      "Ok": null
+    },
+    "preBalances": [
+      1000000,
+      2039000
+    ],
+    "postBalances": [
+      3034000,
+      0
+    ],
+    "preTokenBalances": [],
+    "postTokenBalances": []
+  },
+  "slot": 45
+}

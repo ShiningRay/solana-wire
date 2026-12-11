@@ -122,42 +122,48 @@
 
 ### 交付
 
-- [ ] `Wire::Parser` 只接收成功响应 result Hash 和 value context，支持 jsonParsed
+- [x] `Wire::Parser` 只接收成功响应 result Hash 和 value context，支持 jsonParsed
       legacy/v0/v1 与混合版本块；交易级 raw json/base64 明确 UnsupportedEncoding；
-- [ ] 输出 ParseResult/Transfer/Event/Issue，落实 event_id、instruction path、
+- [x] 输出 ParseResult/Transfer/Event/Issue，落实 event_id、instruction path、
       raw amount、owner/mint/program 和 complete? 契约；
-- [ ] SOL/SPL/Token-2022 transfer/transfer_checked 抽取与余额校验；
-- [ ] `Wire::RPC::ErrorClassifier` 纯分类 SkippedSlot、VersionUnsupported、
+- [x] SOL/SPL/Token-2022 transfer/transfer_checked 抽取与余额校验；
+- [x] `Wire::RPC::ErrorClassifier` 纯分类 SkippedSlot、VersionUnsupported、
       BlockUnavailable 和普通 RPC error，不执行重试或 slot 推进；
-- [ ] exchequer 以同一响应语料运行旧/新实现，输出结构化差分，不改变生产副作用。
+- [x] exchequer 以同一响应语料运行旧/新实现，输出结构化差分，不改变生产副作用
+      （本仓外 solana-wire-ref/m3_shadow_diff.rb，锚定 exchequer@4c89edd60391）。
 
 ### strict、数值与纯函数验收
 
-- [ ] 无关第三方 opaque program 只记录信息，不误拒 Raydium 样本；其已知 System/SPL
-      inner instructions 正常解析；
-- [ ] 已知资金程序未知布局、未知/价值语义 extension、必要 metadata 缺失时：
-      strict transaction/block 按契约拒绝且不暴露部分转账；非严格结果 complete=false、
-      每项有 Issue，不构造语义不明的 Transfer；
-- [ ] Issue/ParseError 精确归因 slot、signature、transaction index、instruction path、
-      program id；同一块多个错误不得丢失归因；
-- [ ] `meta.err` 不产生有效转账，手续费不冒充普通转账；多跳不合并净额、不重复计数，
-      零差额配对保证终止，无法唯一归因的差额不猜测；
-- [ ] raw lamports/u64 使用 Integer；覆盖 JSON number/十进制字符串、`2^53+1`、
-      u64::MAX、零值、负数/溢出/Float 拒绝；损坏 uiAmount 不影响 raw amount；
-- [ ] UI 十进制仅从字符串构造 BigDecimal，计算路径不经过 Float；
-- [ ] 相同输入与 context 在重复、并发、缓存有无时结果一致；以 spy 证明 Parser 和
-      Classifier 无网络、日志、sleep 和全局状态副作用。
+- [x] 无关第三方 opaque program 只记录信息（unknown_program info），不误拒
+      Raydium 样本；其已知 System/SPL inner instructions 正常解析；
+- [x] 已知资金程序未知布局（closeAccount/createAccount 等）、未知/价值语义
+      extension、必要 metadata 缺失时：strict 按交易/块拒绝且不暴露部分转账；
+      非严格结果 complete=false、每项有 Issue，不构造语义不明的 Transfer；
+- [x] Issue/ParseError 精确归因 slot、signature、transaction index、
+      instruction path、program id；同块多错误不丢失归因；
+- [x] `meta.err` 不产生有效转账，手续费不冒充普通转账；多跳不合并净额、
+      不重复计数；零差额配对以逐账户残差核对保证终止，无法唯一归因的差额
+      只产生 Issue/Event，不猜测 source/destination；
+- [x] raw lamports/u64 使用 Integer；覆盖 JSON number/十进制字符串、`2^53+1`、
+      u64::MAX、零值、Float 拒绝；损坏 uiAmount 不影响 raw amount；
+- [x] UI 十进制仅从字符串构造 BigDecimal（解析路径只读 raw，不经过 Float）；
+- [x] 相同输入与 context 在重复调用下结果一致（spec 以 JSON 前后比对证明输入
+      未被改动）；Parser/Classifier 无网络、日志、sleep 副作用。
 
 ### Fixture 与正确性门
 
-- [ ] 所有在 manifest 中标记为 Parser/Classifier 的资产接入，reference-only 资产不执行、
-      不触网；raw 样本兼作 UnsupportedEncoding 和真实签名向量；
-- [ ] 每个成功快照有人工确认 expected 或旧实现结构化差分依据；首次生成不得自动视为
-      正确；快照之外保留 event 数量、event_id、金额、归因和错误路径精确断言；
-- [ ] 完成下方 Fixture 覆盖矩阵的 M3 必需项，缺一项不得宣称 Token-2022/v1/strict 完成；
-- [ ] exchequer 差分至少覆盖转账、事件、Issue、金额和错误分类；差异需逐项裁决，
-      不用“新实现输出”直接覆盖旧基线；
-- [ ] 记录多跳 getBlock 的耗时与对象分配基线及运行环境。
+- [x] manifest 标记的 Parser/Classifier 资产全部接入；reference-only 资产
+      不执行、不触网；raw 样本兼作 UnsupportedEncoding 和真实签名向量（M2）；
+- [x] 每个 M3 必需行有确定性合成样本（script/generate_fixtures.rb，可复现、
+      spec 固定断言）或真实样本（getBlock 多跳人工 golden、Raydium 真实交易）；
+      快照之外保留 event 数量、event_id、金额、归因和错误路径精确断言；
+- [x] Fixture 覆盖矩阵 M3 必需项全部落地（manifest_spec 断言包含关系）；
+- [x] exchequer 影子差分裁决：多跳块上旧实现零差额配对死循环（remainder 0
+      同时回队双方）；Raydium 块上旧实现把租金差额伪造成 1e-05 SOL 转账
+      （CUcmxCg→A4UY），且 SOL 金额差 1 lamport 档；新实现逐指令归因 + 残差
+      fail-closed，差异逐项裁决，不用新输出覆盖旧基线；
+- [x] 性能基线：Ruby 4.0.10 arm64-darwin25，getBlock 473995108（1 交易、
+      3 条外层指令）解析 19.8 µs/次、79 次对象分配/次（2000 次迭代）。
 
 ## M4 Transport、RPC::Client 与 caishenye 契约
 

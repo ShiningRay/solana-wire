@@ -1,0 +1,15 @@
+{
+  "v0_matrix_unknown_version_transaction.json": {
+    "raises": "Solana::Wire::UnsupportedVersion"
+  },
+  "rpc_version_unsupported_error.json": {
+    "class": "Solana::Wire::RPC::VersionUnsupported"
+  },
+  "rpc_block_unavailable_error.json": {
+    "class": "Solana::Wire::RPC::BlockUnavailable"
+  },
+  "rpc_param_error.json": {
+    "class": "Solana::Wire::RPC::CallError",
+    "code": -32602
+  }
+}

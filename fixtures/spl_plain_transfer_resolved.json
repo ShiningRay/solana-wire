@@ -1,0 +1,106 @@
+{
+  "version": "legacy",
+  "transaction": {
+    "signatures": [
+      "3Uu7oNUyG8yjDLUJJWwzj6mkntjnu57ZUvKWcjt6HMvgCxCZZxhURwd3azvgWvUoMBvm7R1MYZV5tmVc6sFCscuM"
+    ],
+    "message": {
+      "accountKeys": [
+        {
+          "pubkey": "3QSDm8eWYfg93xh9AXJdXUkSx2GinX7dJeELVc6qxyQF",
+          "signer": true,
+          "writable": true,
+          "source": "transaction"
+        },
+        {
+          "pubkey": "4KSuoaaFX75CeKpf3EdkoCDWpPhRxkWBXVnnbDXVKpW9",
+          "signer": false,
+          "writable": false,
+          "source": "transaction"
+        },
+        {
+          "pubkey": "CoZQ6uBzUFrunkiDPMJrD8TiQVaJinEX2cag9jCWgoQm",
+          "signer": false,
+          "writable": false,
+          "source": "transaction"
+        }
+      ],
+      "instructions": [
+        {
+          "program": "spl-token",
+          "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "stackHeight": 1,
+          "parsed": {
+            "type": "transfer",
+            "info": {
+              "source": "4KSuoaaFX75CeKpf3EdkoCDWpPhRxkWBXVnnbDXVKpW9",
+              "destination": "CoZQ6uBzUFrunkiDPMJrD8TiQVaJinEX2cag9jCWgoQm",
+              "amount": "777",
+              "authority": "3QSDm8eWYfg93xh9AXJdXUkSx2GinX7dJeELVc6qxyQF"
+            }
+          }
+        }
+      ],
+      "recentBlockhash": "FvPenPKWHJ5KoLZY5Y6rNB8ZpgLeDgUSMGz5MvtNvcdS",
+      "addressTableLookups": []
+    }
+  },
+  "meta": {
+    "err": null,
+    "fee": 5000,
+    "innerInstructions": [],
+    "logMessages": [],
+    "rewards": null,
+    "status": {
+      "Ok": null
+    },
+    "preBalances": [
+      10000000,
+      1000000,
+      1000000
+    ],
+    "postBalances": [
+      9995000,
+      1000000,
+      1000000
+    ],
+    "preTokenBalances": [
+      {
+        "accountIndex": 1,
+        "mint": "So11111111111111111111111111111111111111112",
+        "owner": "3QSDm8eWYfg93xh9AXJdXUkSx2GinX7dJeELVc6qxyQF",
+        "uiTokenAmount": {
+          "uiAmount": null,
+          "decimals": 9,
+          "amount": "1000000",
+          "uiAmountString": "1000000"
+        }
+      }
+    ],
+    "postTokenBalances": [
+      {
+        "accountIndex": 1,
+        "mint": "So11111111111111111111111111111111111111112",
+        "owner": "3QSDm8eWYfg93xh9AXJdXUkSx2GinX7dJeELVc6qxyQF",
+        "uiTokenAmount": {
+          "uiAmount": null,
+          "decimals": 9,
+          "amount": "999223",
+          "uiAmountString": "999223"
+        }
+      },
+      {
+        "accountIndex": 2,
+        "mint": "So11111111111111111111111111111111111111112",
+        "owner": "DHJojAJXP8rHHtBiu5fxpbnjPg5dD8dZGj5N5UwLuEQ7",
+        "uiTokenAmount": {
+          "uiAmount": null,
+          "decimals": 9,
+          "amount": "777",
+          "uiAmountString": "777"
+        }
+      }
+    ]
+  },
+  "slot": 46
+}

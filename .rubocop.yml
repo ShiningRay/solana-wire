@@ -2,6 +2,8 @@ AllCops:
   TargetRubyVersion: 4.0
   NewCops: enable
   SuggestExtensions: false
+  Exclude:
+    - "script/**/*"
 
 Style/StringLiterals:
   EnforcedStyle: double_quotes
@@ -16,7 +18,8 @@ Metrics/BlockLength:
 # Specs are acceptance scripts: their helpers pin fixtures and rebuild wire
 # forms, which is inherently linear. OnCurve is a fixed sequence of
 # Edwards25519 field operations; splitting it would obscure the math.
-# Builder keyword signatures mirror the on-chain account lists.
+# Builder keyword signatures mirror the on-chain account lists; the parser's
+# emit_* helpers carry one keyword per attributed wire field.
 Metrics/MethodLength:
   CountAsOne:
     - method_call
@@ -40,3 +43,8 @@ Metrics/PerceivedComplexity:
 Metrics/ParameterLists:
   Exclude:
     - "lib/solana/wire/instructions.rb"
+    - "lib/solana/wire/parser/emission.rb"
+    - "lib/solana/wire/parser/token_instructions.rb"
+Metrics/ClassLength:
+  CountAsOne:
+    - method_call
