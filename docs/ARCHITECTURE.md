@@ -120,6 +120,32 @@ extension 改变，但 0.1.0 默认拒绝 transfer hook、transfer fee、confide
 transfer 等影响转账语义或未识别的 extension；调用方必须显式提供 extension
 元数据，未知值默认拒绝，不能靠静态白名单猜测。
 
+#### 3.4.1 Token-2022 extension 支持矩阵（0.1.0）
+
+政策对象只接受调用方显式提供的 extension 元数据；不在下表的名字一律按
+未知 extension 拒绝（fail-closed），不维护静态猜测名单。
+
+| extension | 0.1.0 政策 | 理由 |
+|---|---|---|
+| ImmutableOwner | 通过 | 不改变转账金额与可转移性 |
+| MemoTransfer | 通过 | memo 要求由链上强制，成功转账即已满足 |
+| MetadataPointer / TokenMetadata | 通过 | 纯元数据，不影响金额与语义 |
+| GroupPointer / TokenGroup | 通过 | 纯分组元数据，不影响金额与语义 |
+| TransferFeeConfig / TransferFeeAmount | 拒绝 | 到账金额被扣费，raw amount 不再等于声明金额 |
+| TransferHook / TransferHookAccount | 拒绝 | 转账可能被外部程序改写语义 |
+| ConfidentialTransfer(Mint/Account) | 拒绝 | 金额不可明文审计 |
+| ConfidentialTransferFee(Config/Amount) | 拒绝 | 同上且叠加扣费 |
+| InterestBearingConfig | 拒绝 | 利息使余额差额不可静态归因 |
+| NonTransferable / NonTransferableAccount | 拒绝 | 转账本身非法（价值语义） |
+| PermanentDelegate | 拒绝 | 第三方可划转资产（价值语义） |
+| DefaultAccountState | 拒绝 | 冻结态阻断转账（价值语义） |
+| CpiGuard | 拒绝 | 改变转账可执行路径（语义相关） |
+| 其他/未知 | 拒绝 | fail-closed，未知即拒绝 |
+
+拒绝语义：`transfer_checked` 构建器在 mint 声明拒绝项时抛出（M1 细化错误类型）；
+Parser 在扫描侧遇到拒绝项产生 `value_semantic_extension` 或 `unknown_extension`
+的 error Issue（M3）。
+
 ### 3.5 Message + Transaction + Signing（M2）
 
 - legacy 无版本前缀；v0 message 以 `0x80` 开始；
@@ -180,7 +206,9 @@ outer/inner instruction path 和 program id。严格模式的失败粒度为：
 - source/destination 及可确定的 owner；
 - raw-unit Integer amount 和 decimals（SOL 为 9）。
 
-event_id 由 signature、instruction path 和 event sequence 稳定派生；宿主持久化去重，
+event_id 由 signature、instruction path 和 event sequence 稳定派生；派生规则固定为
+`SHA256 hex("sw1:" + signature + ":" + path.join(".") + ":" + event_sequence)`，
+其中 path 为外层/内层指令下标序列，event_sequence 为交易内 1 起计数。宿主持久化去重，
 gem 不维护全局去重状态。指令事件保持逐笔语义，不把多跳净额合并成一笔：
 pre/post balances 用于校验和补充明确可归因的余额事件，不对同一指令重复生成转账。
 `meta.err` 非空时不产生有效转账；手续费不作为普通 SOL transfer。零差额配对必须

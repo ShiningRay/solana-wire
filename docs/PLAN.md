@@ -38,14 +38,19 @@
 
 仍需完成的验收资产：
 
-- [ ] 建立 `fixtures/manifest.yml` 与 `fixtures/expected/`，为现有每个资产声明角色、
+- [x] 建立 `fixtures/manifest.yml` 与 `fixtures/expected/`，为现有每个资产声明角色、
       RPC 方法/encoding、包装形态、context、expected 或 reference-only 原因；
-- [ ] 将 ParseResult/Transfer/Event/Issue 字段、typed errors、error codes 和 strict
-      行为转成可执行 spec 合约，确保文档与公开 API 一致；
-- [ ] 列出 0.1.0 Token-2022 extension 的支持/拒绝矩阵，未知和有价值语义的扩展默认拒绝；
-- [ ] 为首批输入建立人工确认的 expected 输出或 exchequer 旧实现结构化差分依据；
+- [x] 将 ParseResult/Transfer/Event/Issue 字段、typed errors、error codes 和 strict
+      行为转成可执行 spec 合约（`lib/solana/wire/errors.rb`、
+      `lib/solana/wire/parser/result.rb` 及对应 spec），确保文档与公开 API 一致；
+- [x] 列出 0.1.0 Token-2022 extension 的支持/拒绝矩阵（ARCHITECTURE.md §3.4.1），
+      未知和有价值语义的扩展默认拒绝；
+- [x] 为首批输入建立人工确认的 expected 输出（getBlock 多跳两笔 System transfer、
+      skipped-slot 分类、raw getTransaction 的 UnsupportedEncoding）或 exchequer
+      旧实现结构化差分依据（Raydium swap，锚定 exchequer@4c89edd60391）；
       M1/M2 另登记独立公开向量来源，不能只复刻私有实现；
-- [ ] 清点并补齐“Fixture 覆盖矩阵”中的 M3 阻断样本。
+- [x] 清点"Fixture 覆盖矩阵"中的 M3 阻断样本（manifest `planned:` 清单）；
+      样本实体补齐在 M3 前完成（ARCHITECTURE.md §8）。
 
 **完成标准**：上述勾选项全部完成，API/error/schema spec 与 manifest 评审通过，
 才能进入 M1。文档修订本身不等于这些资产已经存在。

@@ -1,0 +1,189 @@
+# Fixture manifest (M0.1 contract, see docs/ARCHITECTURE.md §8).
+#
+# Every asset declares its role, request shape, context and expected-output
+# basis. Golden outputs live in fixtures/expected/. An asset without a
+# confirmed expected file must not be wired into any implementation until its
+# expected basis exists (manual review or exchequer structured diff).
+#
+# Roles:
+#   parser_input      - success `result` Hash fed to Wire::Parser (M3)
+#   classifier_input  - error envelope fed to Wire::RPC::ErrorClassifier (M3)
+#   negative_input    - must be rejected with the declared error (no guessing)
+#   context           - prefetch context (mint/account), never a block/tx input
+#   reference_only    - not executed, not fetched, outside 0.1.0 parser scope
+#
+# expected_basis:
+#   manual_review   - human-confirmed golden output, protocol invariants checked
+#   exchequer_diff  - structured diff against exchequer old implementation
+#                     (repo ShiningRay/exchequer, commit 4c89edd60391,
+#                     lib/client/solana.rb process_transaction)
+manifest_version: 1
+
+assets:
+  - file: getBlock_473995108_multi_hop.json
+    role: parser_input
+    rpc_method: getBlock
+    encoding: jsonParsed
+    envelope: full_response
+    request_params:
+      slot: 473995108
+      maxSupportedTransactionVersion: 0
+      transactionDetails: full
+      rewards: false
+    context:
+      slot: 473995108
+      commitment: confirmed
+      mints: {}
+    expected: expected/getBlock_473995108_multi_hop.yml
+    expected_basis: manual_review
+    invariants:
+      - fee (10000 lamports) is not a transfer
+      - two system transfers stay per-instruction, no netting, no duplication
+        from pre/post balance pairing
+      - compute budget instruction produces no transfer/event
+      - amount is raw lamports Integer, decimals 9
+
+  - file: getBlock_skipped_473995204_error.json
+    role: classifier_input
+    rpc_method: getBlock
+    envelope: error_envelope
+    request_params:
+      slot: 473995204
+      commitment: confirmed
+    expected: expected/getBlock_skipped_473995204_classification.yml
+    expected_basis: manual_review
+    invariants:
+      - only code -32007 plus getBlock request context maps to SkippedSlot
+      - slot comes from the request params, never parsed from the message
+
+  - file: getTransaction.json
+    role: negative_input
+    rpc_method: getTransaction
+    encoding: json
+    envelope: result_only
+    request_params:
+      maxSupportedTransactionVersion: 0
+    expected: expected/getTransaction_raw_encoding.yml
+    expected_basis: manual_review
+    invariants:
+      - raw json transaction-level encoding raises UnsupportedEncoding
+      - dual-signature v0 transaction doubles as an M2 signature verification
+        vector (message rebuild + Ed25519 verify); see M2 acceptance
+
+  - file: getTransaction_raydium_swap.json
+    role: parser_input
+    rpc_method: getTransaction
+    encoding: jsonParsed
+    envelope: full_response
+    request_params:
+      maxSupportedTransactionVersion: 0
+      commitment: finalized
+    context:
+      mints: prefetched (see spl_mint_account.json shape)
+    expected: ~  # pending M3: expected file produced via exchequer_diff basis
+    expected_basis: exchequer_diff
+    invariants:
+      - unrelated third-party program (Raydium) records unknown_program info,
+        must not fail parsing by itself
+      - its known System/SPL inner instructions still parse
+      - ATA create instruction produces no transfer
+
+  - file: spl_mint_account.json
+    role: context
+    rpc_method: getAccountInfo
+    encoding: jsonParsed
+    envelope: full_response
+    expected_basis: reference_context
+    notes: >-
+      Prefetch context for SPL Token mint (owner TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA,
+      decimals 9). Amounts must be read from raw integer fields, never uiAmount.
+
+  - file: token2022_mint_account.json
+    role: context
+    rpc_method: getAccountInfo
+    encoding: jsonParsed
+    envelope: full_response
+    expected_basis: reference_context
+    notes: >-
+      Prefetch context for Token-2022 mint (owner TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb,
+      decimals 6). Extensions must come from explicit caller-provided metadata;
+      this minimal mint declares none.
+
+  - file: fungible_metadata_base64.txt
+    role: reference_only
+    expected_basis: reference_only
+    notes: >-
+      Base64 Metaplex metadata binary. reference-only: not a 0.1.0 parser
+      input, not executed, not fetched.
+
+  - file: legacy_metadata_base64.txt
+    role: reference_only
+    expected_basis: reference_only
+    notes: same as fungible_metadata_base64.txt.
+
+  - file: nft_metadata_base64.txt
+    role: reference_only
+    expected_basis: reference_only
+    notes: same as fungible_metadata_base64.txt.
+
+  - file: metadata.js
+    role: reference_only
+    expected_basis: reference_only
+    notes: >-
+      JS reference decoding snippet. reference-only: never executed inside the
+      gem or its test suite.
+
+# M3-blocking samples still missing from this directory (docs/PLAN.md
+# "Fixture 覆盖矩阵" minimums). Each entry must land here with a role, request
+# params, context and a confirmed expected basis before M3 can claim the
+# corresponding feature complete.
+planned:
+  - category: input_shapes
+    missing:
+      - jsonParsed getBlock result without full envelope (result-only variant)
+      - transaction-level base64 raw input (UnsupportedEncoding twin of getTransaction.json)
+      - null result (RPC::Client NotFound / BlockUnavailable semantics, M4)
+  - category: versions
+    missing:
+      - v0 block with empty ALTs
+      - v0 transaction/block with non-empty ALTs and loadedAddresses
+      - v1 transaction jsonParsed message (transactionConfig, no ALTs)
+      - mixed legacy+v0+v1 block
+  - category: version_request_matrix
+    missing:
+      - omitted / 0 / 1 maxSupportedTransactionVersion success responses
+      - version-not-supported error
+      - upgraded-to-1 retry success pair (RPC::Client level, M4)
+      - node not supporting version 1 (VersionCapabilityUnsupported)
+      - response version outside allowed set (InvalidResponse)
+  - category: system_spl
+    missing:
+      - SPL transfer and transfer_checked
+      - inner instructions (CPI) with known System/SPL layouts
+      - same-account multi-hop
+      - zero-diff pairing termination
+      - duplicate shapes not double-counted
+  - category: token_2022
+    missing:
+      - transfer / transfer_checked on Token-2022
+      - mint with known safe extensions (pass case)
+      - mint with value-semantic extension (deny case)
+      - mint with unknown extension (default-deny case)
+      - missing mint context (Issue: missing_context)
+  - category: transaction_results
+    missing:
+      - meta.err failing transaction (no valid transfers)
+      - fee-only transaction (fee is not a transfer)
+      - closeAccount / wSOL unwrapping
+      - unattributable balance diff (Issue + Event, no guessed Transfer)
+  - category: rpc_classification
+    missing:
+      - version unsupported error
+      - block unavailable / history pruned error
+      - plain RPC error and param error envelopes
+  - category: numeric_and_malformed
+    missing:
+      - 2^53+1 and u64::MAX amounts (Integer safety)
+      - zero / negative / overflowing / Float amounts (rejections)
+      - corrupted uiAmount (raw amount must survive)
+      - truncated / overlong / invalid UTF-8 / bad length prefix inputs

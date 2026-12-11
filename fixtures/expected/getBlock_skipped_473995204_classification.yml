@@ -1,0 +1,10 @@
+# Golden expected classification (hand-confirmed) for
+# fixtures/getBlock_skipped_473995204_error.json.
+#
+# Basis: Solana RPC -32007 on getBlock, with the request context slot
+# 473995204. The slot value comes from the request params; the message text is
+# never parsed for numbers. A SkippedSlot classification does not authorize
+# slot advancement by itself (docs/ARCHITECTURE.md §3.7).
+class: Solana::Wire::RPC::SkippedSlot
+slot: 473995204
+reason: skipped_or_missing

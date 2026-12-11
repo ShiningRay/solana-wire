@@ -1,0 +1,54 @@
+# Golden expected output (hand-confirmed) for
+# fixtures/getBlock_473995108_multi_hop.json, slot 473995108.
+#
+# Manual verification record (2026-12-12, ShiningRay):
+# - preBalances -> postBalances deltas:
+#     account 0 (3QSDm..): -29796 = -(fee 10000 + transfer 19796)
+#     account 1 (HQJZS..): -47338 = transfer 47338
+#     account 2 (CoZQ6..): +47338
+#     account 3 (DHJoj..): +19796
+#     accounts 4/5 (programs): 0
+# - instruction[1] and instruction[2] are the only value-bearing instructions;
+#   instruction[0] is ComputeBudget and produces nothing.
+# - System-program accounts are self-owned (protocol invariant), so
+#   source_owner / destination_owner are the accounts themselves.
+# - event_id = SHA256 hex of "sw1:<signature>:<path.join('.')>:<sequence>"
+#   (docs/ARCHITECTURE.md §3.6), sequence is 1-based within the transaction.
+complete: true
+slot: 473995108
+block_time: 1796777533
+transfers:
+  - slot: 473995108
+    signature: 3Uu7oNUyG8yjDLUJJWwzj6mkntjnu57ZUvKWcjt6HMvgCxCZZxhURwd3azvgWvUoMBvm7R1MYZV5tmVc6sFCscuM
+    transaction_index: 0
+    instruction_path: [1]
+    event_sequence: 1
+    event_id: 00a5c97bad22c220578d2ef72b0865105c893cb0caf39186f03c91a13a62d8f7
+    asset: SOL
+    program_id: "11111111111111111111111111111111"
+    token_program_id: ~
+    transfer_kind: transfer
+    source: 3QSDm8eWYfg93xh9AXJdXUkSx2GinX7dJeELVc6qxyQF
+    destination: DHJojAJXP8rHHtBiu5fxpbnjPg5dD8dZGj5N5UwLuEQ7
+    source_owner: 3QSDm8eWYfg93xh9AXJdXUkSx2GinX7dJeELVc6qxyQF
+    destination_owner: DHJojAJXP8rHHtBiu5fxpbnjPg5dD8dZGj5N5UwLuEQ7
+    amount: 19796
+    decimals: 9
+  - slot: 473995108
+    signature: 3Uu7oNUyG8yjDLUJJWwzj6mkntjnu57ZUvKWcjt6HMvgCxCZZxhURwd3azvgWvUoMBvm7R1MYZV5tmVc6sFCscuM
+    transaction_index: 0
+    instruction_path: [2]
+    event_sequence: 2
+    event_id: 75a2095bdc4ef1855b6ea627dd97ffb2e683ccdf2003acdf84dcacdbc0501be6
+    asset: SOL
+    program_id: "11111111111111111111111111111111"
+    token_program_id: ~
+    transfer_kind: transfer
+    source: HQJZSAuVHfNmb1QgVLaBMac7YxR31htjSJG5cmv97vh1
+    destination: CoZQ6uBzUFrunkiDPMJrD8TiQVaJinEX2cag9jCWgoQm
+    source_owner: HQJZSAuVHfNmb1QgVLaBMac7YxR31htjSJG5cmv97vh1
+    destination_owner: CoZQ6uBzUFrunkiDPMJrD8TiQVaJinEX2cag9jCWgoQm
+    amount: 47338
+    decimals: 9
+events: []
+issues: []

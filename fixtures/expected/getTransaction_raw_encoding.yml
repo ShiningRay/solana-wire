@@ -1,0 +1,16 @@
+# Golden expected outcome (hand-confirmed) for fixtures/getTransaction.json.
+#
+# The transaction-level encoding is raw `json` (message.instructions use
+# programIdIndex/account indexes, accountKeys are plain strings), not
+# jsonParsed. Per docs/ARCHITECTURE.md §2.2/§3.6 the parser must refuse such
+# input with UnsupportedEncoding - no guessing, no silent degradation.
+raises: Solana::Wire::UnsupportedEncoding
+reason: transaction encoding is raw json, only jsonParsed is supported
+# Reuse as M2 signature vector: dual-signature v0 transaction; rebuild the
+# message bytes and verify both Ed25519 signatures against
+# transaction.signatures (docs/PLAN.md M2 acceptance).
+reuse: signature_vector_v0_dual_signature
+version: 0
+signatures:
+  - reconstruct message from accountKeys/header/instructions/recentBlockhash/addressTableLookups
+  - verify both signatures with standard Ed25519 verification
