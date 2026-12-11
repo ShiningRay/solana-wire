@@ -27,11 +27,16 @@ Metrics/MethodLength:
     - "spec/**/*"
     - "lib/solana/wire/on_curve.rb"
     - "lib/solana/wire/instructions.rb"
+    - "lib/solana/wire/transport.rb"
+Lint/ConstantDefinitionInBlock:
+  Exclude:
+    - "spec/**/*"
 Metrics/AbcSize:
   Exclude:
     - "spec/**/*"
     - "lib/solana/wire/on_curve.rb"
     - "lib/solana/wire/instructions.rb"
+    - "lib/solana/wire/transport.rb"
 Metrics/CyclomaticComplexity:
   Exclude:
     - "spec/**/*"
@@ -45,6 +50,11 @@ Metrics/ParameterLists:
     - "lib/solana/wire/instructions.rb"
     - "lib/solana/wire/parser/emission.rb"
     - "lib/solana/wire/parser/token_instructions.rb"
+    - "lib/solana/wire/transport.rb"
+# The transport unit combines option shaping, the retry policy and the
+# response taxonomy; splitting it would scatter one policy across files.
 Metrics/ClassLength:
   CountAsOne:
     - method_call
+  Exclude:
+    - "lib/solana/wire/transport.rb"

@@ -24,6 +24,8 @@ require_relative "wire/parser/mint_resolution"
 require_relative "wire/parser/emission"
 require_relative "wire/parser/instruction_walker"
 require_relative "wire/parser/balance_reconciler"
+require_relative "wire/rpc/client"
+require_relative "wire/transport"
 
 module Solana
   # Wire-format toolkit for Solana: Borsh codec, instruction builders,

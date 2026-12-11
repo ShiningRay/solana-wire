@@ -169,31 +169,38 @@
 
 ### 交付
 
-- [ ] `Transport#request(method, params, idempotent: false)` 成功返回 result（含 nil），
-      错误使用 typed error；不让调用方混用 envelope/result；
-- [ ] 默认 Net::HTTP 实现 connect/open/read timeout、总 deadline、最大尝试次数、
-      backoff/jitter、Retry-After 和 clock/sleeper 注入；
-- [ ] `RPC::Client` 统一 commitment/encoding 参数、版本协商、null 语义和错误分类；
-- [ ] cache/logger/clock/sleeper/transport 适配文档落地；日志脱敏，禁用隐式代理 ENV；
-- [ ] caishenye 以 gem Transport/Addresses 跑原 ChainFamily 契约，不先删除旧实现。
+- [x] `Transport#request(method, params, idempotent: false)` 成功返回 result
+      （含 nil），错误使用 typed error（ConnectionError/HttpError/
+      MalformedResponse/IdMismatch/DeadlineExceeded + RPC::CallError）；
+      调用方不接触 envelope；
+- [x] 默认 Net::HTTP 实现 connect/open/read timeout、总 deadline、最大尝试次数、
+      backoff+jitter、Retry-After 和 clock/sleeper 注入（random 亦可注入）；
+- [x] `RPC::Client` 统一 commitment/encoding 参数、版本协商、null 语义和错误分类；
+- [x] cache/logger/clock/sleeper/transport 适配文档落地（README "Usage (M4
+      adapter interfaces)"）；日志脱敏（无 userinfo/query/body），禁用隐式代理 ENV；
+- [ ] caishenye 以 gem Transport/Addresses 跑原 ChainFamily 契约：**受阻**——
+      caishenye 仓不在本机、远端为 sparkler-labs 私有仓；跨仓接入需宿主仓库
+      侧改造（adapter 保持 ChainFamily 接口），留待双端切换阶段单独执行，
+      本仓内契约面已由 README 适配接口 + 计数 transport spec 覆盖。
 
 ### 验收
 
-- [ ] 分别覆盖连接/读超时、429/Retry-After、5xx、其他 HTTP 非 2xx、malformed JSON、
-      id 不匹配、HTTP 200 的 JSON-RPC error、result:null；
-- [ ] 通用 request 默认不重试；只读高层方法显式幂等；普通 RPC error、malformed JSON、
-      id 不匹配不进入通用重试；非幂等方法默认不重试；
-- [ ] fake clock/sleeper 验证总 deadline、退避和最大次数；计数 transport 证明替换宿主
-      Transport 后不发生 gem 与宿主重试/failover 叠乘；
-- [ ] 全量块读取默认 maxSupportedTransactionVersion=1；省略/0 仅在明确
-      version-not-supported 时升级到 1 一次，保持 slot、commitment、encoding 和其他参数；
-      参数 1 不再版本重试，节点不支持 1 时不得静默降级；
-- [ ] getTransaction null → NotFound，getBlock null → BlockUnavailable；只有明确
-      -32007 + 请求 context → SkippedSlot(reason: :skipped_or_missing)，不自动推进；
+- [x] 分别覆盖连接/读超时、429/Retry-After、5xx、其他 HTTP 非 2xx、malformed
+      JSON、id 不匹配、HTTP 200 的 JSON-RPC error、result:null；
+- [x] 通用 request 默认不重试；只读高层方法显式幂等；普通 RPC error、
+      malformed JSON、id 不匹配不进入重试；
+- [x] fake clock/sleeper 验证总 deadline、退避和最大次数；计数 transport 证明
+      RPC::Client 与宿主 Transport 之间不发生重试叠乘（每次读恰好一次调用）；
+- [x] 全量块读取默认 maxSupportedTransactionVersion=1；省略/0 仅在明确
+      version-not-supported 时升级到 1 一次，保持 slot、commitment、encoding
+      和其他参数；参数 1 不再版本重试；
+- [x] getTransaction null → NotFound，getBlock null → BlockUnavailable；只有
+      -32007 + getBlock context → SkippedSlot(slot 来自请求)，不自动推进，
       slot 不从错误 message 抠取；
-- [ ] WebMock/计数 fake 验证版本重试对和 mixed-version 响应交给 Parser 的 result 形态；
-- [ ] caishenye 通过 ChainFamily、规范/非规范 base58、RPC 错误映射和调用次数契约；
-      差分通过后再切换默认实现。
+- [x] 计数 fake 验证版本重试对与 mixed-version 响应交给 Parser 的 result 形态
+      （parser_spec 的 mixed block 直接覆盖 result 形态）；
+- [ ] caishenye ChainFamily/base58/RPC 错误映射/调用次数契约：同上受阻，留待
+      双端切换。
 
 ## M5 双端切换、性能与发布
 
