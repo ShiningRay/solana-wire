@@ -234,3 +234,37 @@
 - [ ] RubyGems 首发后在空目录重新获取精确 0.1.0 安装并 smoke；
 - [ ] 定稿 GitHub Release（workflow 自动附带 CHANGELOG 与 gem）。
 
+
+## Fixture 覆盖矩阵
+
+下表是最低要求，不以“现有文件全部跑一遍”替代。每项在 manifest 中有明确角色、
+请求参数、context、expected 和复核来源。M3 完成时的落地状态：除“传输（M4）”
+行由 transport/client spec 覆盖、“版本请求矩阵”请求侧行（省略/0/1 参数变体、
+升级重试对、节点不支持 1）留待 M4/M5 双端接入外，其余各行的样本均已落地并
+在 manifest 声明（含合成样本生成器 script/generate_fixtures.rb）。
+
+| 类别 | 最低覆盖 |
+|---|---|
+| 输入形态 | jsonParsed result；完整 error envelope；交易级 raw json/base64 的 UnsupportedEncoding；null 的 RPC::Client 语义 |
+| 版本 | legacy；v0 空 ALT；v0 非空 ALT + loadedAddresses；v1 transactionConfig/无 ALT；legacy+v0+v1 混合块 |
+| 版本请求矩阵 | 参数省略/0/1 各自成功响应；version-not-supported；升级 1 后成功；节点不支持 1；非法响应版本 |
+| System/SPL | SOL transfer、SPL transfer、transfer_checked、inner instructions、同账户多跳、零差额、重复形态不重复计数 |
+| Token-2022 | transfer/transfer_checked、基础 mint、已知安全 extension、价值语义 extension、未知 extension、缺失 mint context |
+| 交易结果 | 成功、meta.err、手续费、closeAccount/wSOL、无法唯一归因差额、零余额配对终止 |
+| RPC 分类 | -32007 skipped、version unsupported、block unavailable/历史缺失、普通 RPC error、参数错误 |
+| 传输（M4） | 连接/读超时、429、5xx、非 2xx、malformed JSON、id 不匹配、null、最大次数/deadline |
+| 数值与畸形输入 | `2^53+1`、u64::MAX、零、负数、溢出、Float、损坏 uiAmount、截断、overlong、非法 UTF-8/长度 |
+
+## 风险与对策
+
+| 风险 | 对策 |
+|---|---|
+| v1 读取遗漏导致整块失败或静默漏账 | M0.1 版本矩阵；M3 v1/混合块 fixture；全量读取默认 1，禁止静默降级 |
+| strict 过宽误拒正常块，过窄漏掉未知资金语义 | 区分第三方 opaque program 与已知资金程序错误；按 transaction/block 验收拒绝粒度 |
+| 快照把新实现错误固化为黄金 | 人工 expected + 协议不变量 + 私有旧实现差分 + 独立公开向量，禁止自动接受即通过 |
+| Parser 与 Transport 职责倒挂 | M3 纯分类、M4 网络策略；spy 证明 Parser 无 IO，版本重试只在 RPC::Client |
+| Token/Token-2022 ATA 串缓存 | 缓存键包含 token_program_id，验证命中、绕过和并发一致性 |
+| 私有实现同源错误通过 | 公开协议向量、PDA/ATA 已知答案、真实签名验签与私有差分并行 |
+| 宿主重试与 gem 重试叠乘 | 通用默认不重试，高层显式幂等，计数 transport 验证总调用预算 |
+| 双端接入过晚、回滚重复副作用 | M3/M4 前置差分；单副作用出口、兼容 event_id、灰度及回滚用例 |
+| Ruby 4.0/原生依赖或漏声明 | 双平台 CI、Gemfile.lock、干净安装功能 smoke、精确发布版本复验 |
