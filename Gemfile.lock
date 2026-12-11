@@ -8,6 +8,7 @@ GEM
   specs:
     ast (2.4.3)
     diff-lcs (1.6.2)
+    ed25519 (1.4.0)
     json (3.3.0)
     language_server-protocol (3.17.0.6)
     lint_roller (1.1.0)
@@ -74,6 +75,7 @@ PLATFORMS
   x86_64-linux-musl
 
 DEPENDENCIES
+  ed25519
   rake
   rspec
   rubocop
@@ -83,6 +85,7 @@ CHECKSUMS
   ast (2.4.3) sha256=954615157c1d6a382bc27d690d973195e79db7f55e9765ac7c481c60bdb4d383
   bundler (4.0.24) sha256=16ca64e20816a0cf151a948fb141d788602996d2b4d73577b74388fe84fa98bc
   diff-lcs (1.6.2) sha256=9ae0d2cba7d4df3075fe8cd8602a8604993efc0dfa934cff568969efb1909962
+  ed25519 (1.4.0) sha256=16e97f5198689a154247169f3453ef4cfd3f7a47481fde0ae33206cdfdcac506
   json (3.3.0) sha256=94cf56d788d6c3f7728e8e8d8d1a33f6423f8497a65239c0710dd6a3320f4a0a
   language_server-protocol (3.17.0.6) sha256=5ef2c0c138f8267e1bc631d3328347d354f96724b0af22f2c79516120443b7f0
   lint_roller (1.1.0) sha256=2c0c845b632a7d172cb849cc90c1bce937a28c5c8ccccb50dfd46a485003cc87

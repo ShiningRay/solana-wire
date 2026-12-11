@@ -59,27 +59,34 @@
 
 ### 交付
 
-- [ ] `Wire::Codec::Borsh`：u8/u16/u32/u64/i64、bool、pubkey、option、vec、
+- [x] `Wire::Codec::Borsh`：u8/u16/u32/u64/i64、bool、pubkey、option、vec、
       string、常量前缀的显式编码与解码；不做反射式 schema DSL；
-- [ ] `Wire::Addresses`：规范 base58、PDA create/find、Token/Token-2022 ATA 推导；
-- [ ] `Wire::Instructions`：System transfer、SPL transfer/transfer_checked、
+- [x] `Wire::Addresses`：规范 base58、PDA create/find、Token/Token-2022 ATA 推导；
+- [x] `Wire::Instructions`：System transfer、SPL transfer/transfer_checked、
       Token-2022 transfer_checked、ATA create/idempotent、ComputeBudget limit/price；
-- [ ] Token-2022 extension 政策与序列化分离，调用方显式提供扩展元数据。
+- [x] Token-2022 extension 政策与序列化分离，调用方显式提供扩展元数据
+      （`ExtensionPolicy.enforce`，nil 元数据显式拒绝）。
 
 ### 验收
 
-- [ ] Borsh 编码和解码均有独立黄金向量；覆盖多字节 UTF-8、非法 bool/option、
+- [x] Borsh 编码和解码均有独立黄金向量；覆盖多字节 UTF-8、非法 bool/option、
       截断、整数溢出、尾随字节和长度分配上限；
-- [ ] PDA 覆盖 seed 数量/长度、on-curve 拒绝、首个候选在曲线上继续降 bump、
-      255→0 顺序以及固定 address+bump 已知答案；
-- [ ] ATA 覆盖两种 token program；同 owner/mint 得到不同 ATA，缓存命中/绕过及
-      并发访问不串键，键包含 token_program_id；
-- [ ] 逐指令固定 data 字节、AccountMeta 顺序和 signer/writable：
+- [x] PDA 覆盖 seed 数量/长度、on-curve 拒绝、首个候选在曲线上继续降 bump、
+      255→0 顺序以及固定 address+bump 已知答案（链上真实 ATA bump 250/253，
+      bumps 255/254/252 on-curve 拒绝实录）；
+- [x] ATA 覆盖两种 token program；同 owner/mint 得到不同 ATA，缓存命中/绕过及
+      并发访问不串键，键包含 token_program_id 与布局版本；
+- [x] 逐指令固定 data 字节、AccountMeta 顺序和 signer/writable：
       System 为 u32 LE tag，SPL/Token/ATA/ComputeBudget 按架构 §3.4；
-- [ ] lamports/amount 负数、u64 溢出、decimals 超过 255 均拒绝；
-- [ ] 已知安全 extension、价值语义 extension、未知 extension 分别有通过/拒绝用例；
-- [ ] 与 exchequer 做字节级差分，同时用独立公开向量验证；不 import 宿主代码，
-      不以 round-trip 或同源对拍代替协议正确性。
+- [x] lamports/amount 负数、u64 溢出、decimals 超过 255 均拒绝；
+- [x] 已知安全 extension、价值语义 extension、未知 extension 分别有通过/拒绝用例；
+- [x] 与 exchequer 做字节级差分（exchequer@4c89edd60391：digest 公式、base58、
+      system/SPL/ATA 指令 bytes 与布局全 MATCH），独立公开向量（RFC 8032 公钥、
+      链上 ATA 已知答案、fixture 真实地址）并行验证；不 import 宿主代码。
+      **差分发现**：exchequer 的 CurveFn on-curve 判定把部分在曲线候选误判为
+      off-curve（如 wallet G9CeFr../mint So1111.. 的 ATA 真实 bump=250，exchequer
+      返回 bump=255 的错误地址 522vs61h...）；solana-wire 以链上事实为准。
+      差分 harness 在仓外 solana-wire-ref/ 目录，不入库。
 
 ## M2 ShortVec、消息、交易与签名
 

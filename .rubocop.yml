@@ -10,3 +10,23 @@ Metrics/BlockLength:
   Exclude:
     - "spec/**/*"
     - "*.gemspec"
+
+# Declarative wire-layout builders pin their bytes via multi-line
+# Instruction.new(...) and Borsh.encode blocks; those are data, not logic.
+Metrics/MethodLength:
+  CountAsOne:
+    - method_call
+  Exclude:
+    - "lib/solana/wire/on_curve.rb"
+
+# OnCurve is a fixed sequence of Edwards25519 field operations; splitting it
+# would obscure the math without adding structure.
+Metrics/AbcSize:
+  Exclude:
+    - "lib/solana/wire/on_curve.rb"
+
+# Builder keyword signatures mirror the on-chain account lists; the keyword
+# arguments are the API contract.
+Metrics/ParameterLists:
+  Exclude:
+    - "lib/solana/wire/instructions.rb"
