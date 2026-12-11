@@ -1,0 +1,27 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "context": {
+      "slot": 1
+    },
+    "value": {
+      "data": {
+        "program": "spl-token",
+        "parsed": {
+          "type": "mint",
+          "info": {
+            "mintAuthority": "Auth11111111111111111111111111111111111111",
+            "supply": "999",
+            "decimals": 9
+          }
+        },
+        "space": 82
+      },
+      "executable": false,
+      "lamports": 1000000,
+      "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "rentEpoch": 0
+    }
+  }
+}
