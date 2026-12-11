@@ -46,11 +46,16 @@ jobs:
           bundle exec rubocop
           gem build solana-wire.gemspec
 
-      - name: Package integrity (no spec/fixtures in gem)
+      - name: Package integrity (only lib + docs in gem)
         run: |
-          gem contents solana-wire-*.gem 2>/dev/null | grep -E "spec/|fixtures/" && {
-            echo "gem leaks spec/fixtures"; exit 1
-          } || echo "gem contents clean"
+          GEM_FILE=$(ls solana-wire-*.gem)
+          ruby -e '
+            require "rubygems/package"
+            allowed = %r{\A(lib/|LICENSE\z|README\.md\z|CHANGELOG\.md\z)}
+            bad = Gem::Package.new(ARGV[0]).contents.reject { |f| f.match?(allowed) }
+            abort("gem leaks unexpected files:\n#{bad.join("\n")}") unless bad.empty?
+            puts "gem contents clean"
+          ' "$GEM_FILE"
 
       - name: Publish to RubyGems (trusted publishing)
         uses: rubygems/release-gem@v1
