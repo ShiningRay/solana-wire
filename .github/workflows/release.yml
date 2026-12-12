@@ -72,8 +72,14 @@ jobs:
       # No floating tags exist for this action; pin an exact version.
       # (rubygems/release-gem@v1 shells out to `rake release`, which fails on
       # a minimal Rakefile — explicit build+push is the proven path.)
+      # v2.2.0+ carries the `owner` input, REQUIRED for a pending-publisher
+      # first publish ("Trusted publishing can only create a new gem when
+      # the workflow declares which RubyGems.org account will own it");
+      # 66500 is the ShiningRay account id (rubygems.org profiles API).
       - name: Configure RubyGems credentials
-        uses: rubygems/configure-rubygems-credentials@v2.1.0
+        uses: rubygems/configure-rubygems-credentials@v2.2.0
+        with:
+          owner: 66500
 
       - name: Push gem to rubygems.org
         run: |
