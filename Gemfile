@@ -12,3 +12,7 @@ group :development, :test do
   # gemspec runtime dependency in M2 (docs/PLAN.md).
   gem "ed25519"
 end
+
+group :bench do
+  gem "benchmark-ips"
+end

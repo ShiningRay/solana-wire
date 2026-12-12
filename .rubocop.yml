@@ -4,6 +4,8 @@ AllCops:
   SuggestExtensions: false
   Exclude:
     - "script/**/*"
+    # measurement scripts: numbers, not library code
+    - "benchmark/**/*"
     # CI vendored gems (setup-ruby bundler-cache) contain gem binstubs that
     # must never be linted
     - "vendor/**/*"

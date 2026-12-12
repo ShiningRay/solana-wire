@@ -71,6 +71,22 @@ Solana::Wire::Addresses::Ata.associated_token_address(
 )
 ```
 
+## Performance
+
+Benchmarks live in `benchmark/` (`bundle exec rake bench` for
+benchmark-ips micro-benchmarks, `rake bench:scale` for scaling tables);
+the committed baseline with the measured environment is
+[benchmark/BASELINE.md](benchmark/BASELINE.md). Reference numbers
+(Ruby 4.0.10, arm64-darwin25 — treat as ratios, not absolutes):
+
+- codec: Borsh encode/decode ~1.5M ips (5 allocs/op), ShortVec ~2M ips
+- parser: golden multi-hop block ~52k ips / 81 allocs; linear in
+  transactions (~90 allocs/tx), 100-tx block parses in 2.3 ms
+- ATA derivation is the known hotspot (~1.6k ips, 6.4k allocs on a cache
+  miss); hosts should pass a `cache:` (fetch(key) { }) — measured ~1200×
+  hit payoff (2M ips, 1 alloc)
+- base58 is the hottest pure primitive (decode 590 allocs/pubkey)
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
