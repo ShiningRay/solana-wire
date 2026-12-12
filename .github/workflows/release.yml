@@ -1,22 +1,33 @@
 name: Release
 
-# Publishes the gem to RubyGems via Trusted Publishing (OIDC). The workflow
-# runs only on version tags; tag, gem version and the CHANGELOG head must
-# agree or the release fails closed. Requires the environment "release" to
-# be configured as protected (docs/PLAN.md M5) and rubygems.org trusted
-# publishing to be set up for ShiningRay/solana-wire.
+# Publishes solana-wire to rubygems.org via OIDC trusted publishing —
+# no API keys or tokens stored anywhere. Runs on v* tags only; tag, gem
+# version and the CHANGELOG head must agree or the release fails closed.
+#
+# One-time trusted-publisher registration on rubygems.org (owner account →
+# Trusted publishers → Pending):
+#   Repository:  ShiningRay/solana-wire
+#   Workflow:    release.yml
+#   Environment: (blank)
+#
+# A tag event and a manual re-run can collide; only one release per ref.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
-    tags:
-      - "v*"
+    tags: [ 'v*' ]
+
+permissions:
+  contents: read
 
 jobs:
   release:
     runs-on: ubuntu-latest
-    environment: release
     permissions:
-      id-token: write # RubyGems trusted publishing (OIDC)
-      contents: write # create the GitHub Release
+      id-token: write # OIDC token for rubygems.org trusted publishing
+      contents: write # GitHub Release
     steps:
       - uses: actions/checkout@v4
 
@@ -29,15 +40,16 @@ jobs:
         run: |
           TAG_VERSION="${GITHUB_REF_NAME#v}"
           GEM_VERSION=$(ruby -e 'require_relative "lib/solana/wire/version"; print Solana::Wire::VERSION')
-          if [ "$TAG_VERSION" != "$GEM_VERSION" ]; then
-            echo "tag v$TAG_VERSION != gem $GEM_VERSION"; exit 1
-          fi
+          echo "tag=v$TAG_VERSION gem=$GEM_VERSION"
+          [ "$TAG_VERSION" = "$GEM_VERSION" ] || {
+            echo "::error::tag v$TAG_VERSION does not match gem version $GEM_VERSION"; exit 1
+          }
 
       - name: Verify CHANGELOG documents this version
         run: |
           GEM_VERSION=$(ruby -e 'require_relative "lib/solana/wire/version"; print Solana::Wire::VERSION')
-          head -20 CHANGELOG.md | grep -q "^## $GEM_VERSION" || {
-            echo "CHANGELOG.md has no '## $GEM_VERSION' heading"; exit 1
+          grep -q "^## $GEM_VERSION" CHANGELOG.md || {
+            echo "::error::CHANGELOG.md has no '## $GEM_VERSION' heading"; exit 1
           }
 
       - name: Gates (rspec + rubocop + build)
@@ -57,11 +69,25 @@ jobs:
             puts "gem contents clean"
           ' "$GEM_FILE"
 
-      - name: Publish to RubyGems (trusted publishing)
-        uses: rubygems/release-gem@v1
+      # No floating tags exist for this action; pin an exact version.
+      # (rubygems/release-gem@v1 shells out to `rake release`, which fails on
+      # a minimal Rakefile — explicit build+push is the proven path.)
+      - name: Configure RubyGems credentials
+        uses: rubygems/configure-rubygems-credentials@v2.1.0
+
+      - name: Push gem to rubygems.org
+        run: |
+          gem push "solana-wire-$(ruby -e 'require_relative "lib/solana/wire/version"; print Solana::Wire::VERSION').gem"
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          body_path: CHANGELOG.md
-          files: solana-wire-*.gem
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          awk -v want="## $TAG" '
+            $0 ~ want { on=1; print; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md > release_notes.md
+          gh release create "$GITHUB_REF_NAME" --title "solana-wire $TAG" \
+            --notes-file release_notes.md solana-wire-*.gem

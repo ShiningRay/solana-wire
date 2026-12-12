@@ -229,10 +229,16 @@
 
 ### 发布步骤（宿主执行清单）
 
-- [ ] GitHub 配置受保护环境 `release` 与 rubygems.org Trusted Publishing；
-- [ ] `git tag v0.1.0 && git push origin v0.1.0` 触发 release workflow；
+- [ ] rubygems.org 账户注册 Trusted Publisher（Pending 即可支持首发）：
+      Repository `ShiningRay/solana-wire`、Workflow `release.yml`、
+      Environment 留空；
+- [ ] `git tag v0.1.0 && git push origin v0.1.0` 触发 release workflow
+      （concurrency 防对撞；gate：tag/版本/CHANGELOG 一致 + rspec/rubocop/
+      build + 包内容校验；发布走 configure-rubygems-credentials@v2.1.0 +
+      显式 gem push，弃用 release-gem@v1 的 rake release 隐式路径——极简
+      Rakefile 必败，既证于 jsondb-rb/redis-exchange）；
 - [ ] RubyGems 首发后在空目录重新获取精确 0.1.0 安装并 smoke；
-- [ ] 定稿 GitHub Release（workflow 自动附带 CHANGELOG 与 gem）。
+- [ ] GitHub Release 由 workflow 自动创建（附 CHANGELOG 对应小节与 gem）。
 
 
 ## Fixture 覆盖矩阵
